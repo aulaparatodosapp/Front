@@ -23,6 +23,8 @@ export default function SessionNavbar() {
   const [menuAbierto, setMenuAbierto] = useState(false);
   const cerrarMenu = () => setMenuAbierto(false);
   const panelActivo = usePathname().startsWith("/dashboard");
+  // Dentro del panel la navegación la da el Sidebar; en login/registro se mantienen los enlaces públicos.
+  const enlaces = panelActivo ? [] : links;
 
   return (
     <header className="sticky top-0 z-50 bg-slate-900 text-white shadow-md">
@@ -35,7 +37,7 @@ export default function SessionNavbar() {
         </Link>
 
         <div className="hidden items-center gap-6 lg:flex">
-          {links.map((l) => (
+          {enlaces.map((l) => (
             <Link key={l.href} href={l.href} className="transition hover:text-slate-300">
               {l.label}
             </Link>
@@ -90,12 +92,12 @@ export default function SessionNavbar() {
       {menuAbierto && (
         <div id="menu-movil" className="border-t border-slate-700 bg-slate-900 px-6 pb-6 lg:hidden">
           <div className="flex flex-col gap-5 pt-5">
-            {links.map((l) => (
+            {enlaces.map((l) => (
               <Link key={l.href} href={l.href} onClick={cerrarMenu}>
                 {l.label}
               </Link>
             ))}
-            <hr className="border-slate-700" />
+            {enlaces.length > 0 && <hr className="border-slate-700" />}
             {isLoading ? null : isAuthenticated && user ? (
               <>
                 <span className="text-sm text-slate-300">

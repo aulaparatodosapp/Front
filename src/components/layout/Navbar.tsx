@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 
 export default function Navbar() {
+  const { user, isLoading, logout } = useAuth();
   const [menuAbierto, setMenuAbierto] = useState(false);
 
   const cerrarMenu = () => setMenuAbierto(false);
@@ -40,20 +42,44 @@ export default function Navbar() {
         </div>
 
         {/* BOTONES DE AUTENTICACIÓN */}
-        <div className="hidden items-center gap-4 lg:flex">
-          <Link
-            href="/login"
-            className="font-medium transition hover:text-slate-300"
-          >
-            Iniciar sesión
-          </Link>
+        {/* Invisible mientras se restaura la sesión, para no mostrar el estado equivocado */}
+        <div
+          className={`hidden items-center gap-4 lg:flex ${isLoading ? "invisible" : ""}`}
+        >
+          {user ? (
+            <>
+              <button
+                type="button"
+                onClick={logout}
+                className="cursor-pointer font-medium transition hover:text-slate-300"
+              >
+                Cerrar sesión
+              </button>
 
-          <Link
-            href="/register"
-            className="rounded-lg bg-white px-5 py-2 font-semibold text-slate-900 transition hover:bg-slate-200"
-          >
-            Registrarse
-          </Link>
+              <Link
+                href="/dashboard"
+                className="rounded-lg bg-white px-5 py-2 font-semibold text-slate-900 transition hover:bg-slate-200"
+              >
+                Ir a mi panel
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="font-medium transition hover:text-slate-300"
+              >
+                Iniciar sesión
+              </Link>
+
+              <Link
+                href="/register"
+                className="rounded-lg bg-white px-5 py-2 font-semibold text-slate-900 transition hover:bg-slate-200"
+              >
+                Registrarse
+              </Link>
+            </>
+          )}
         </div>
 
         {/* BOTÓN PARA CELULARES */}
@@ -94,17 +120,42 @@ export default function Navbar() {
 
             <hr className="border-slate-700" />
 
-            <Link href="/login" onClick={cerrarMenu}>
-              Iniciar sesión
-            </Link>
+            {isLoading ? null : user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    cerrarMenu();
+                    logout();
+                  }}
+                  className="cursor-pointer text-left"
+                >
+                  Cerrar sesión
+                </button>
 
-            <Link
-              href="/register"
-              onClick={cerrarMenu}
-              className="rounded-lg bg-white px-5 py-3 text-center font-semibold text-slate-900"
-            >
-              Registrarse
-            </Link>
+                <Link
+                  href="/dashboard"
+                  onClick={cerrarMenu}
+                  className="rounded-lg bg-white px-5 py-3 text-center font-semibold text-slate-900"
+                >
+                  Ir a mi panel
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/login" onClick={cerrarMenu}>
+                  Iniciar sesión
+                </Link>
+
+                <Link
+                  href="/register"
+                  onClick={cerrarMenu}
+                  className="rounded-lg bg-white px-5 py-3 text-center font-semibold text-slate-900"
+                >
+                  Registrarse
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}
