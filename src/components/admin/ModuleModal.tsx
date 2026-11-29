@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { ModuleType, CourseModule } from "@/app/(admin)/admin/mocks/courseContentMock";
+import type { ModuleType, CourseModule } from "@/types";
 
 interface ModuleModalProps {
   isOpen: boolean;

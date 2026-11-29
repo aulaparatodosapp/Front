@@ -54,9 +54,6 @@ export default function SessionNavbar() {
               >
                 Mi panel
               </Link>
-              <span className="text-sm text-slate-300">
-                {user.firstName}
-              </span>
               <button
                 type="button"
                 onClick={logout}
@@ -100,9 +97,6 @@ export default function SessionNavbar() {
             {enlaces.length > 0 && <hr className="border-slate-700" />}
             {isLoading ? null : isAuthenticated && user ? (
               <>
-                <span className="text-sm text-slate-300">
-                  {user.firstName}
-                </span>
                 <Link
                   href="/dashboard"
                   onClick={cerrarMenu}

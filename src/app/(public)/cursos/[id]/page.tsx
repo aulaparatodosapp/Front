@@ -1,11 +1,11 @@
-
 "use client";
-
 import { useParams, notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { useCourses } from "@/context/CourseContext";
 import type { CourseLevel } from "@/types";
+import EnrollButton from "@/components/student/EnrollButton";
+
 
 const estilosNivel: Record<CourseLevel, string> = {
   Básico: "bg-green-100 text-green-800",
@@ -183,12 +183,11 @@ export default function DetalleCursoPage() {
                 </p>
               </div>
 
-              <Link
-                href="/register"
-                className="mt-6 block rounded-lg bg-slate-900 px-5 py-3 text-center font-semibold text-white transition hover:bg-slate-700"
-              >
-                Inscribirme al curso
-              </Link>
+              <EnrollButton
+                key={curso.id}
+                courseId={curso.id}
+                courseName={curso.nombre}
+              />
             </div>
           </div>
         </aside>

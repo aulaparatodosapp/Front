@@ -1,5 +1,5 @@
-import { mockCourseExtras, mockCourses, mockDonations, mockEnrollments } from "@/data/mockData";
-import type { Course, Donation, Enrollment } from "@/types";
+import { mockCourseExtras, mockCourses, mockEnrollments } from "@/data/mockData";
+import type { Course, Enrollment } from "@/types";
 
 const delay = (ms = 600) => new Promise((r) => setTimeout(r, ms));
 
@@ -19,12 +19,6 @@ export const studentService = {
     await delay();
     // TODO(backend): fetch(`${API_URL}/students/${userId}/enrollments`)
     return structuredClone(enrollments[userId] ?? []);
-  },
-
-  async getDonations(userId: string): Promise<Donation[]> {
-    await delay();
-    // TODO(backend): fetch(`${API_URL}/students/${userId}/donations`)
-    return structuredClone(mockDonations[userId] ?? []);
   },
 
   async enroll(userId: string, courseId: number): Promise<{ enrollment: Enrollment; course: Course }> {

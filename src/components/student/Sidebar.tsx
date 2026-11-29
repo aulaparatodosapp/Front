@@ -6,8 +6,8 @@ import { usePathname } from "next/navigation";
 const items = [
   { href: "/dashboard", label: "Resumen / Inicio" },
   { href: "/dashboard/cursos", label: "Mis Cursos" },
-  { href: "/dashboard/explorar", label: "Explorar e Inscribirse" },
-  { href: "/dashboard/donaciones", label: "Historial de Donaciones" },
+  { href: "/cursos", label: "Explorar e Inscribirse" },
+  { href: "/dashboard/donaciones", label: "Donaciones" },
 ];
 
 interface Props {

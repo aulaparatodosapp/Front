@@ -1,15 +1,16 @@
-import type { Donation } from "@/types";
+import { DONATION_STATUS_LABELS, formatMoney } from "@/config/donations";
+import type { DonationHistoryItem } from "@/types";
 
-const style: Record<Donation["status"], string> = {
-  Aprobada: "bg-emerald-100 text-emerald-700",
-  Pendiente: "bg-amber-100 text-amber-700",
-  Rechazada: "bg-red-100 text-red-700",
+const style: Record<DonationHistoryItem["status"], string> = {
+  approved: "bg-emerald-100 text-emerald-700",
+  pending: "bg-amber-100 text-amber-700",
+  failed: "bg-red-100 text-red-700",
+  cancelled: "bg-slate-200 text-slate-700",
 };
 
-const fmtDate = (iso: string) => new Date(iso + "T00:00:00").toLocaleDateString("es-AR");
-const fmtMoney = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("es-AR");
 
-export default function DonationHistory({ donations }: { donations: Donation[] }) {
+export default function DonationHistory({ donations }: { donations: DonationHistoryItem[] }) {
   if (donations.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">
@@ -23,20 +24,20 @@ export default function DonationHistory({ donations }: { donations: Donation[] }
         <thead className="bg-slate-50 text-xs uppercase text-slate-500">
           <tr>
             <th className="px-4 py-3">Fecha</th>
-            <th className="px-4 py-3">Monto</th>
-            <th className="px-4 py-3">Método</th>
+            <th className="px-4 py-3">Importe</th>
             <th className="px-4 py-3">Estado</th>
+            <th className="px-4 py-3">Identificador</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
           {donations.map((d) => (
             <tr key={d.id}>
-              <td className="px-4 py-3">{fmtDate(d.date)}</td>
-              <td className="px-4 py-3 font-medium">{fmtMoney(d.amount)}</td>
-              <td className="px-4 py-3">{d.method}</td>
+              <td className="px-4 py-3">{fmtDate(d.createdAt)}</td>
+              <td className="px-4 py-3 font-medium">{formatMoney(d.amount, d.currency)}</td>
               <td className="px-4 py-3">
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${style[d.status]}`}>{d.status}</span>
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${style[d.status]}`}>{DONATION_STATUS_LABELS[d.status]}</span>
               </td>
+              <td className="px-4 py-3 font-mono text-xs text-slate-500">{d.id}</td>
             </tr>
           ))}
         </tbody>

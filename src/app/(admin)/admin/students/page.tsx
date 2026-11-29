@@ -98,7 +98,7 @@ const Students = () => {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {coursesMock.map((course) => {
             const enrolledCount = studentsMock.filter((student) =>
-              student.enrollments.includes(course.name)
+              student.enrollments.includes(course.nombre)
             ).length;
 
             const availableSeats = Math.max(0, 5 - enrolledCount);
@@ -108,7 +108,7 @@ const Students = () => {
                 key={course.id}
                 className="rounded-xl border border-blue-100 bg-white p-5 shadow-sm">              
                 <h3 className="text-lg font-semibold text-slate-800">
-                  {course.name}
+                  {course.nombre}
                 </h3>
                 <p>Alumnos inscriptos:{enrolledCount}</p>
                 <p>Capacidad máxima: 5 alumnos</p>
