@@ -1,3 +1,4 @@
+import { DONATION_CURRENCY } from "@/config/donations";
 import type { Course, Donation, Enrollment, Lesson, User } from "@/types";
 
 export interface MockAccount extends User {
@@ -54,9 +55,9 @@ export const mockEnrollments: Record<string, Enrollment[]> = {
 
 export const mockDonations: Record<string, Donation[]> = {
   u1: [
-    { id: "d1", date: "2026-10-05", amount: 5000, method: "Mercado Pago", status: "Aprobada" },
-    { id: "d2", date: "2026-08-20", amount: 2500, method: "Transferencia bancaria", status: "Aprobada" },
-    { id: "d3", date: "2026-11-15", amount: 3000, method: "Tarjeta de crédito", status: "Pendiente" },
+    { id: "d1", userId: "u1", amount: 5000, currency: DONATION_CURRENCY, status: "approved", createdAt: "2026-10-05T12:00:00Z" },
+    { id: "d2", userId: "u1", amount: 2500, currency: DONATION_CURRENCY, status: "approved", createdAt: "2026-08-20T12:00:00Z" },
+    { id: "d3", userId: "u1", amount: 3000, currency: DONATION_CURRENCY, status: "pending", createdAt: "2026-11-15T12:00:00Z" },
   ],
   u2: [],
 };

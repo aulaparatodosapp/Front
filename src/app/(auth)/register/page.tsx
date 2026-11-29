@@ -7,7 +7,7 @@ import AuthShell from "@/components/auth/AuthShell";
 import FormField from "@/components/auth/FormField";
 import FormSelect from "@/components/auth/FormSelect";
 import GoogleButton from "@/components/auth/GoogleButton";
-import { authService } from "@/services/authService";
+import { authService } from "@/services/auth/authService";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import type { AuthSession } from "@/types";
