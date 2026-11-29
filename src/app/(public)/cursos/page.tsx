@@ -31,14 +31,7 @@ const cursosFiltrados = useMemo(() => {
   const texto = busqueda.trim().toLowerCase();
 
   return courses.filter((curso) => {
-    const tieneModuloObligatorio = (curso.modules ?? []).some(
-      (modulo) =>
-        modulo.type === "obligatorio" &&
-        modulo.classes.length > 0
-    );
-
-    const estaPublicado =
-      curso.isActive === true && tieneModuloObligatorio;
+    const estaPublicado = curso.isActive === true;
 
     const coincideBusqueda =
       curso.nombre.toLowerCase().includes(texto) ||
