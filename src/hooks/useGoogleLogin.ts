@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { nextFromUrl, pendingNext } from "@/lib/loginRedirect";
 import { authService } from "@/services/auth/authService";
 
 /** Botón "Continuar con Google" de login y registro. */
@@ -16,6 +17,7 @@ export function useGoogleLogin(setLoading: (v: boolean) => void, setError: (msg:
     setError("");
     setLoading(true);
     try {
+      pendingNext.save(nextFromUrl());
       authService.startGoogleLogin();
     } catch (e) {
       setError(e instanceof Error ? e.message : "No pudimos continuar con Google.");

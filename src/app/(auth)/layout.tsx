@@ -5,15 +5,17 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import SessionNavbar from "@/components/auth/SessionNavbar";
 import Footer from "@/components/layout/Footer";
+import { loginDestination, nextFromUrl } from "@/lib/loginRedirect";
 
-/** Si ya hay sesión, /login y /register redirigen a /dashboard */
+/** Si ya hay sesión, /login y /register redirigen a `?next=` o al inicio del rol */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  const {user, isAuthenticated, isLoading } = useAuth();
+  const { user, isLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (!isLoading && isAuthenticated) router.replace(user?.role === "admin" ? "/admin/dashboard" : "/dashboard");
-  }, [isLoading, isAuthenticated, router]);
+    // Mismo cálculo que useFinishLogin: este efecto también corre al iniciar sesión
+    if (!isLoading && user) router.replace(loginDestination(user.role, nextFromUrl()));
+  }, [isLoading, user, router]);
 
   return (
     <div className="flex min-h-screen flex-col">
