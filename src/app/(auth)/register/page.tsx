@@ -8,9 +8,8 @@ import FormField from "@/components/auth/FormField";
 import FormSelect from "@/components/auth/FormSelect";
 import GoogleButton from "@/components/auth/GoogleButton";
 import { authService } from "@/services/auth/authService";
-import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
-import type { AuthSession } from "@/types";
+import { useGoogleLogin } from "@/hooks/useGoogleLogin";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMAIL_MAX = 254;
@@ -92,13 +91,13 @@ function validate(form: Form) {
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { setSession } = useAuth();
   const { notify } = useToast();
   const [form, setForm] = useState<Form>({ firstName: "", lastName: "", email: "", codigoPais: COUNTRIES[0].code, telefono: "", fechaNacimiento: "", password: "", confirm: "" });
   const [touched, setTouched] = useState<Partial<Record<keyof Form, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
+  const google = useGoogleLogin(setLoading, setFormError);
 
   // Se recalcula en cada tecla; solo se muestra en campos ya usados (o tras enviar)
   const errors = validate(form);
@@ -118,12 +117,6 @@ export default function RegisterPage() {
     onBlur: () => touch(k),
     error: submitted || touched[k] ? errors[k] : undefined,
   });
-
-  const finish = (s: AuthSession, msg: string) => {
-    setSession(s);
-    notify(msg, "success");
-    router.replace("/dashboard");
-  };
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -145,16 +138,6 @@ export default function RegisterPage() {
       router.push("/login");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Ocurrió un error inesperado.");
-      setLoading(false);
-    }
-  };
-
-  const google = async () => {
-    setLoading(true);
-    try {
-      finish(await authService.loginWithGoogle(), "Ingresaste con Google correctamente.");
-    } catch {
-      setFormError("No pudimos continuar con Google.");
       setLoading(false);
     }
   };

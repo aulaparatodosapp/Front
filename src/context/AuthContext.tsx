@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useRouter } from "next/navigation";
 import type { AuthSession, User } from "@/types";
 import { useToast } from "@/context/ToastContext";
+import { authService } from "@/services/auth/authService";
 
 const STORAGE_KEY = "aula-auth-session";
 
@@ -41,11 +42,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    void authService.logout(session?.token);
     setSessionState(null);
     localStorage.removeItem(STORAGE_KEY);
     notify("Cerraste sesión correctamente.", "info");
     router.replace("/login");
-  }, [router, notify]);
+  }, [session, router, notify]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
