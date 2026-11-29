@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import EnrollButton from "@/components/student/EnrollButton";
 
 type Nivel = "Básico" | "Intermedio" | "Avanzado";
 
@@ -399,12 +400,11 @@ export default async function DetalleCursoPage({
                 </p>
               </div>
 
-              <Link
-                href="/register"
-                className="mt-6 block rounded-lg bg-slate-900 px-5 py-3 text-center font-semibold text-white transition hover:bg-slate-700"
-              >
-                Inscribirme al curso
-              </Link>
+              <EnrollButton
+                key={curso.id}
+                courseId={curso.id}
+                courseName={curso.nombre}
+              />
             </div>
           </div>
         </aside>
