@@ -8,7 +8,7 @@ const Sidebar = () => {
 
     return (
         <nav className="w-64 bg-slate-900 text-slate-200 flex flex-col gap-1 px-6 min-h-screen">
-            <h2 className="text-xl font-bold text-white mt-4">Aula para Todos</h2>
+            <Link href="/" className="text-xl font-bold text-white mt-4">Aula para Todos</Link>
             <p className="text-sm text-slate-300">Panel administrativo</p>
             <hr className="border-slate-600 my-5"/>
         
