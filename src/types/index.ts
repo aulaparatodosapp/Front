@@ -48,13 +48,7 @@ export interface Enrollment {
   enrolledAt: string; // ISO
 }
 
-export interface Donation {
-  id: string;
-  date: string; // ISO
-  amount: number;
-  method: string;
-  status: "Aprobada" | "Pendiente" | "Rechazada";
-}
+export type { CreatePaymentResponse, Donation, DonationHistoryItem, Payment } from "./donation";
 
 export interface AuthSession {
   user: User;

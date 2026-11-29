@@ -7,7 +7,7 @@ const items = [
   { href: "/dashboard", label: "Resumen / Inicio" },
   { href: "/dashboard/cursos", label: "Mis Cursos" },
   { href: "/cursos", label: "Explorar e Inscribirse" },
-  { href: "/dashboard/donaciones", label: "Historial de Donaciones" },
+  { href: "/dashboard/donaciones", label: "Donaciones" },
 ];
 
 interface Props {
