@@ -52,5 +52,5 @@ export type { CreatePaymentResponse, Donation, DonationHistoryItem, Payment } fr
 
 export interface AuthSession {
   user: User;
-  token: string;
+  token?: string; // ausente si el backend maneja la sesión con cookie httpOnly
 }
