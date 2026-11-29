@@ -34,6 +34,7 @@ export const authService = {
     const acc = {
       ...data,
       id: crypto.randomUUID(), // generado por el backend
+      role: "student" as const,
       fechaRegistro: new Date().toISOString().slice(0, 10), // generado por el backend
     };
     registered.push(acc);

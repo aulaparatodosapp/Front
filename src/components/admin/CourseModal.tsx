@@ -3,17 +3,7 @@ import type { SyntheticEvent } from "react";
 import { useState } from "react";
 import { teachers } from "@/data/teachers/teachers";
 import { categoriesMock } from "@/app/(admin)/admin/mocks/categoriesMock";
-
-export interface Course {
-  id: number;
-  name: string;
-  description: string;
-  categoryId: number;
-  level: string;
-  image: string;
-  teacherId?: number;
-  isActive: boolean;
-}
+import type { Course, CourseLevel } from "@/types";
 
 interface CourseModalProps {
   onClose: () => void;
@@ -22,11 +12,11 @@ interface CourseModalProps {
 }
 
 const CourseModal = ({ onClose, onSave, course }: CourseModalProps) => {
-  const [nameCourse, setNameCourse] = useState(course ? course.name : "");
-  const [descriptionCourse, setDescriptionCourse] = useState(course ? course.description : "");
-  const [levelCourse, setLevelCourse] = useState(course ? course.level : "");
+  const [nameCourse, setNameCourse] = useState(course ? course.nombre : "");
+  const [descriptionCourse, setDescriptionCourse] = useState(course ? course.descripcion : "");
+  const [levelCourse, setLevelCourse] = useState<CourseLevel | "">(course ? course.nivel : ""); 
   const [teacherCourse, setTeacherCourse] = useState(course ? String(course.teacherId ?? "") : "");
-  const [imageCourse, setImageCourse] = useState(course ? course.image : "");
+  const [imageCourse, setImageCourse] = useState(course ? course.imagen : "");
 
   const [categoryCourse, setCategoryCourse] = useState(
   course ? String(course.categoryId ?? "") : ""
@@ -34,16 +24,18 @@ const CourseModal = ({ onClose, onSave, course }: CourseModalProps) => {
 
   const handleSubmit = (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!levelCourse) return;
 
     const newCourse: Course = {
       id: course ? course.id : Date.now(),
-      name: nameCourse,
-      description: descriptionCourse,
+      nombre: nameCourse,
+      descripcion: descriptionCourse,
       categoryId: Number(categoryCourse),
-      level: levelCourse,
+      nivel: levelCourse,
       teacherId: Number(teacherCourse),
-      image: imageCourse,
+      imagen: imageCourse,
       isActive: course ? course.isActive : true,
+      modules: course ? course.modules ?? [] : [],
     };
 
     onSave(newCourse);
@@ -61,7 +53,7 @@ const CourseModal = ({ onClose, onSave, course }: CourseModalProps) => {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="w-full max-w-lg rounded-xl bg-white p-6 shadow-xl">
         <h2 className="text-xl font-bold text-slate-800">
-          Crear nuevo curso
+            {course ? "Editar curso" : "Crear nuevo curso"}
         </h2>
 
         <form onSubmit={handleSubmit}>
@@ -131,13 +123,13 @@ const CourseModal = ({ onClose, onSave, course }: CourseModalProps) => {
               id="level"              
               required
               value={levelCourse}
-              onChange={(e) => setLevelCourse(e.target.value)}
+              onChange={(e) => setLevelCourse(e.target.value as CourseLevel | "")}
               className="rounded-lg border border-slate-300 p-2 text-sm outline-none focus:border-blue-500"
             >
               <option value="" disabled>Seleccionar nivel</option>
-              <option value="Basic">Basic</option>
-              <option value="Intermediate">Intermediate</option>
-              <option value="Advanced">Advanced</option>
+                <option value="Básico">Básico</option>
+                <option value="Intermedio">Intermedio</option>
+                <option value="Avanzado">Avanzado</option>
             </select>
           </div>
 
@@ -186,7 +178,7 @@ const CourseModal = ({ onClose, onSave, course }: CourseModalProps) => {
               type="submit"
               className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white cursor-pointer transition hover:bg-green-700"
             >
-              Crear curso
+              {course ? "Guardar cambios" : "Crear curso"}
             </button>
 
             <button

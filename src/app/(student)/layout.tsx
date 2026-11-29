@@ -14,14 +14,23 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    if (!isLoading && !user) router.replace("/login");
-  }, [isLoading, user, router]);
+      if (isLoading) return;
+
+      if (!user) {
+        router.replace("/login");
+        return;
+      }
+
+      if (user.role !== "student") {
+        router.replace("/admin/dashboard");
+      }
+    }, [isLoading, user, router]);
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <SessionNavbar />
       <div className="flex flex-1 flex-col">
-        {isLoading || !user ? (
+        {isLoading || !user || user.role !== "student" ? (
           <div className="flex flex-1 items-center justify-center text-slate-500">Cargando...</div>
         ) : (
           <div className="flex min-h-[calc(100dvh-68px)] flex-1 items-start">

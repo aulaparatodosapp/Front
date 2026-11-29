@@ -1,4 +1,3 @@
-import { dashboardMock } from "../mocks/dashboardMock";
 import { studentsMock } from "../mocks/studentsMock";
 import { coursesMock } from "../mocks/coursesMock";
 import { donationsMock } from "@/components/admin/donationsMock";
@@ -21,7 +20,7 @@ const totalDonated = donationsMock.reduce(
 
 const Dashboard = () => {
 
-const ultimosAlumnos = [...dashboardMock.recentStudents].sort((a,b) =>{
+const ultimosAlumnos = [...studentsMock].sort((a,b) =>{
         return new Date(b.fechaRegistro).getTime() - new Date(a.fechaRegistro).getTime();
     })
     .slice(0,2);
@@ -83,7 +82,7 @@ const ultimosAlumnos = [...dashboardMock.recentStudents].sort((a,b) =>{
                         className="flex items-center justify-between py-4 border-b border-gray-200 last:border-0">
       
                         <p className="font-semibold text-gray-800">
-                        {alumno.nombre}
+                        {alumno.name}
                         </p>
 
                         <p className="text-sm text-gray-500">

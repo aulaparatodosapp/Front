@@ -28,7 +28,7 @@ export default function LoginPage() {
   const finish = (session: AuthSession) => {
     setSession(session);
     notify(`¡Bienvenido/a, ${session.user.firstName}! Iniciaste sesión correctamente.`, "success");
-    router.replace("/dashboard");
+    router.replace(session.user.role === "admin" ? "/admin/dashboard" : "/dashboard");
   };
 
   const run = async (fn: () => Promise<AuthSession>) => {

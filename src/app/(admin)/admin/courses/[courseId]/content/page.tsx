@@ -3,9 +3,9 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import ModuleModal from "@/components/admin/ModuleModal";
 import Link from "next/link";
-import { coursesMock } from "../../../mocks/coursesMock";
-import { courseContentMock, CourseModule, ModuleType, CourseClass } from "../../../mocks/courseContentMock";
+import type { CourseModule, ModuleType, CourseClass } from "@/types";
 import ClassModal from "@/components/admin/ClassModal";
+import { useCourses } from "@/context/CourseContext";
 
 const ContentPage = () => {
   const { courseId } = useParams<{ courseId: string }>();
@@ -15,6 +15,7 @@ const ContentPage = () => {
   const [selectedModuleId, setSelectedModuleId] = useState<number | null>(null);
   const [selectedClass, setSelectedClass] = useState<CourseClass | null>(null);
   const [selectedModule, setSelectedModule] = useState<CourseModule | null>(null);
+  const { courses, setCourses } = useCourses();
 
   const handleCreateModule = (title: string, type: ModuleType) => {
     const newModule: CourseModule = {
@@ -25,9 +26,19 @@ const ContentPage = () => {
       classes: [],     
     };
 
-    setModules((prevModules) => [...prevModules, newModule]);
-    setIsModalOpen(false);
-  };
+    setCourses((prevCourses) =>
+      prevCourses.map((curso) =>
+        curso.id === Number(courseId)
+          ? {
+          ...curso,
+          modules: [...(curso.modules ?? []), newModule],
+        }
+      : curso
+  )
+);
+
+setIsModalOpen(false);
+  }
 
   const handleSaveModule = (title: string, type: ModuleType) => {
 
@@ -42,11 +53,18 @@ const ContentPage = () => {
       } 
 
     if (selectedModule) {
-      setModules((prevModules) =>
-        prevModules.map((module) =>
-          module.id === selectedModule.id
-            ? { ...module, title, type }
-            : module
+      setCourses((prevCourses) =>
+        prevCourses.map((curso) =>
+          curso.id === Number(courseId)
+            ? {
+                ...curso,
+                modules: (curso.modules ?? []).map((module) =>
+                  module.id === selectedModule.id
+                    ? { ...module, title, type }
+                    : module
+                ),
+              }
+            : curso
         )
       );
     } else {
@@ -63,53 +81,60 @@ const ContentPage = () => {
     content: string
     ) => {
     if (selectedClass) {
-        // Estamos editando una clase existente
-        setModules((prevModules) =>
-        prevModules.map((module) => ({
-            ...module,
-            classes: module.classes.map((clase) =>
-            clase.id === selectedClass.id
-                ? { ...clase, title, videoUrl, content }
-                : clase
-            ),
-        }))
-        );
-    } else {
-        // Estamos creando una clase nueva para que sepan mis compas
-        setModules((prevModules) =>
-        prevModules.map((module) =>
-            module.id === selectedModuleId
-            ? {
+    setCourses((prevCourses) =>
+      prevCourses.map((curso) =>
+        curso.id === Number(courseId)
+          ? {
+              ...curso,
+              modules: (curso.modules ?? []).map((module) => ({
                 ...module,
-                classes: [
-                    ...module.classes,
-                    {
-                    id: Date.now(),
-                    title,
-                    videoUrl,
-                    content,
-                    },
-                ],
-                }
-            : module
+                classes: module.classes.map((clase) =>
+                  clase.id === selectedClass.id
+                    ? { ...clase, title, videoUrl, content }
+                    : clase
+                ),
+              })),
+            }
+          : curso
+      )
+    );
+  } else {
+      setCourses((prevCourses) =>
+        prevCourses.map((curso) =>
+          curso.id === Number(courseId)
+            ? {
+                ...curso,
+                modules: (curso.modules ?? []).map((module) =>
+                  module.id === selectedModuleId
+                    ? {
+                        ...module,
+                        classes: [
+                          ...module.classes,
+                          {
+                            id: Date.now(),
+                            title,
+                            videoUrl,
+                            content,
+                          },
+                        ],
+                      }
+                    : module
+                ),
+              }
+            : curso
         )
-        );
+      );
     }
-
+   
   setIsClassModalOpen(false);
   setSelectedClass(null);
   setSelectedModuleId(null);
 };
+    const course = courses.find(
+      (curso) => curso.id === Number(courseId)
+    );
 
-  const [modules, setModules] = useState(
-    courseContentMock.filter(
-      (module) => module.courseId === Number(courseId)
-    )
-  );
-
-  const course = coursesMock.find(
-    (curso) => curso.id === Number(courseId)
-  );
+    const modules = course?.modules ?? [];    
 
   return (
     <main className="min-h-screen bg-slate-100 p-6">
@@ -130,7 +155,7 @@ const ContentPage = () => {
         </p>
 
         <p className="mt-2 text-sm text-slate-500">
-          Curso: {course?.name}
+          Curso: {course?.nombre}
         </p>
 
         <button

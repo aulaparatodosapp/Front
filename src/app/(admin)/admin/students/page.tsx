@@ -101,7 +101,7 @@ const Students = () => {
               student.enrollments.includes(course.name)
             ).length;
 
-            const availableSeats = 5 - enrolledCount;
+            const availableSeats = Math.max(0, 5 - enrolledCount);
 
             return (
               <section
