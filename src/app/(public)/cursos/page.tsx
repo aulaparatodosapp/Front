@@ -4,91 +4,8 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-
-type Nivel = "Básico" | "Intermedio" | "Avanzado";
-
-type Curso = {
-  id: number;
-  nombre: string;
-  descripcion: string;
-  nivel: Nivel;
-  imagen: string;
-};
-
-const cursos: Curso[] = [
-  {
-    id: 1,
-    nombre: "Introducción a la informática",
-    descripcion:
-      "Aprende los fundamentos de la informática y el uso básico de una computadora.",
-    nivel: "Básico",
-    imagen: "/images/courses/informatica.jpg",
-  },
-  {
-    id: 2,
-    nombre: "Herramientas de oficina",
-    descripcion:
-      "Aprende a crear documentos, hojas de cálculo y presentaciones.",
-    nivel: "Básico",
-    imagen: "/images/courses/ofimatica.jpg",
-  },
-  {
-    id: 3,
-    nombre: "Internet y seguridad digital",
-    descripcion:
-      "Aprende a navegar de forma segura y proteger tu información.",
-    nivel: "Básico",
-    imagen: "/images/courses/seguridad-digital.jpg",
-  },
-  {
-    id: 4,
-    nombre: "Herramientas digitales",
-    descripcion:
-      "Descubre herramientas digitales para mejorar tu productividad.",
-    nivel: "Intermedio",
-    imagen: "/images/courses/herramientas-digitales.jpg",
-  },
-  {
-    id: 5,
-    nombre: "Diseño digital",
-    descripcion:
-      "Aprende principios de diseño y crea proyectos visuales.",
-    nivel: "Intermedio",
-    imagen: "/images/courses/diseño-digital.jpg",
-  },
-  {
-    id: 6,
-    nombre: "Introducción a la programación",
-    descripcion:
-      "Desarrolla tu lógica y aprende conceptos de programación.",
-    nivel: "Intermedio",
-    imagen: "/images/courses/programación.jpg",
-  },
-  {
-    id: 7,
-    nombre: "Desarrollo web",
-    descripcion:
-      "Aprende los fundamentos para crear sitios y aplicaciones web.",
-    nivel: "Avanzado",
-    imagen: "/images/courses/desarrollo-web.jpg",
-  },
-  {
-    id: 8,
-    nombre: "Análisis de datos",
-    descripcion:
-      "Aprende a organizar, analizar y visualizar información.",
-    nivel: "Avanzado",
-    imagen: "/images/courses/análisis-de-datos.jpg",
-  },
-  {
-    id: 9,
-    nombre: "Desarrollo de proyectos digitales",
-    descripcion:
-      "Aplica tus conocimientos en proyectos digitales.",
-    nivel: "Avanzado",
-    imagen: "/images/courses/proyectos-digitales.jpg",
-  },
-];
+import { useCourses } from "@/context/CourseContext";
+import type { CourseLevel } from "@/types";
 
 const niveles = [
   "Todos",
@@ -99,7 +16,7 @@ const niveles = [
 
 type FiltroNivel = (typeof niveles)[number];
 
-const estilosNivel: Record<Nivel, string> = {
+const estilosNivel: Record<CourseLevel, string> = {
   Básico: "bg-green-100 text-green-800",
   Intermedio: "bg-blue-100 text-blue-800",
   Avanzado: "bg-purple-100 text-purple-800",
@@ -108,21 +25,31 @@ const estilosNivel: Record<Nivel, string> = {
 export default function CursosPage() {
   const [busqueda, setBusqueda] = useState("");
   const [nivel, setNivel] = useState<FiltroNivel>("Todos");
+  const { courses } = useCourses();
 
-  const cursosFiltrados = useMemo(() => {
-    const texto = busqueda.trim().toLowerCase();
+const cursosFiltrados = useMemo(() => {
+  const texto = busqueda.trim().toLowerCase();
 
-    return cursos.filter((curso) => {
-      const coincideBusqueda =
-        curso.nombre.toLowerCase().includes(texto) ||
-        curso.descripcion.toLowerCase().includes(texto);
+  return courses.filter((curso) => {
+    const tieneModuloObligatorio = (curso.modules ?? []).some(
+      (modulo) =>
+        modulo.type === "obligatorio" &&
+        modulo.classes.length > 0
+    );
 
-      const coincideNivel =
-        nivel === "Todos" || curso.nivel === nivel;
+    const estaPublicado =
+      curso.isActive === true && tieneModuloObligatorio;
 
-      return coincideBusqueda && coincideNivel;
-    });
-  }, [busqueda, nivel]);
+    const coincideBusqueda =
+      curso.nombre.toLowerCase().includes(texto) ||
+      curso.descripcion.toLowerCase().includes(texto);
+
+    const coincideNivel =
+      nivel === "Todos" || curso.nivel === nivel;
+
+    return estaPublicado && coincideBusqueda && coincideNivel;
+  });
+}, [courses, busqueda, nivel]);
 
   return (
     <main className="min-h-screen bg-white text-slate-700">

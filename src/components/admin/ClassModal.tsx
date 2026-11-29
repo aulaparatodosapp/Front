@@ -1,5 +1,5 @@
 "use client";
-import { CourseClass } from "@/app/(admin)/admin/mocks/courseContentMock";
+import type { CourseClass } from "@/types";
 import { useEffect, useState } from "react";
 
 interface ClassModalProps {

@@ -14,7 +14,7 @@ export function useFinishLogin() {
     (session: AuthSession) => {
       setSession(session);
       notify(`¡Bienvenido/a, ${session.user.firstName}! Iniciaste sesión correctamente.`, "success");
-      router.replace("/dashboard");
+      router.replace(session.user.role === "admin" ? "/admin/dashboard" : "/dashboard");
     },
     [router, setSession, notify],
   );

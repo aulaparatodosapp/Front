@@ -5,6 +5,7 @@ export interface Student {
   email: string;
   benefit: "Premium" | "Estándar";
   enrollments: string[];
+  fechaRegistro: string;
 }
 
 export const studentsMock: Student[] = [
@@ -14,6 +15,7 @@ export const studentsMock: Student[] = [
     email: "juan.perez@email.com",
     benefit: "Premium",
     enrollments: ["Web Development", "Introduction to Programming"],
+    fechaRegistro: "2026-11-10"
   },
   {
     id: 2,
@@ -21,6 +23,7 @@ export const studentsMock: Student[] = [
     email: "ana.lopez@email.com",
     benefit: "Estándar",
     enrollments: ["Introduction to Computer Science"],
+    fechaRegistro: "2026-11-20"
   },
   {
     id: 3,
@@ -28,6 +31,7 @@ export const studentsMock: Student[] = [
     email: "carlos.gomez@email.com",
     benefit: "Premium",
     enrollments: ["Web Development"],
+    fechaRegistro: "2026-11-15"
   },
   {
     id: 4,
@@ -35,5 +39,6 @@ export const studentsMock: Student[] = [
     email: "maria.torres@email.com",
     benefit: "Estándar",
     enrollments: ["Office Tools", "Introduction to Programming"],
+    fechaRegistro: "2026-11-21"
   },
 ];

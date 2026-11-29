@@ -1,250 +1,27 @@
-
+"use client";
+import { useParams, notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useCourses } from "@/context/CourseContext";
+import type { CourseLevel } from "@/types";
 import EnrollButton from "@/components/student/EnrollButton";
 
-type Nivel = "Básico" | "Intermedio" | "Avanzado";
 
-type Curso = {
-  id: number;
-  nombre: string;
-  nivel: Nivel;
-  descripcion: string;
-  imagen: string;
-  requisitos: string[];
-  beneficios: string[];
-  modulos: string[];
-};
-
-const cursos: Curso[] = [
-  {
-    id: 1,
-    nombre: "Introducción a la informática",
-    nivel: "Básico",
-    descripcion:
-      "Aprende los fundamentos de la informática y el uso básico de una computadora.",
-    imagen: "/images/courses/informatica.jpg",
-    requisitos: [
-      "No necesitas conocimientos previos.",
-      "Tener interés en aprender informática.",
-    ],
-    beneficios: [
-      "Comprender el funcionamiento básico de una computadora.",
-      "Identificar los principales componentes informáticos.",
-      "Utilizar herramientas digitales básicas.",
-    ],
-    modulos: [
-      "Conociendo la computadora",
-      "Hardware y software",
-      "Sistema operativo",
-      "Archivos y carpetas",
-    ],
-  },
-  {
-    id: 2,
-    nombre: "Herramientas de oficina",
-    nivel: "Básico",
-    descripcion:
-      "Conoce las herramientas esenciales para crear documentos, hojas de cálculo y presentaciones.",
-    imagen: "/images/courses/ofimatica.jpg",
-    requisitos: [
-      "Conocimientos básicos de informática.",
-    ],
-    beneficios: [
-      "Crear documentos digitales.",
-      "Organizar información en hojas de cálculo.",
-      "Preparar presentaciones.",
-    ],
-    modulos: [
-      "Introducción a las herramientas de oficina",
-      "Procesadores de texto",
-      "Hojas de cálculo",
-      "Presentaciones digitales",
-    ],
-  },
-  {
-    id: 3,
-    nombre: "Internet y seguridad digital",
-    nivel: "Básico",
-    descripcion:
-      "Aprende a navegar por internet y proteger tu información personal.",
-    imagen: "/images/courses/seguridad-digital.jpg",
-    requisitos: [
-      "Conocimientos básicos de informática.",
-    ],
-    beneficios: [
-      "Navegar por internet de forma segura.",
-      "Reconocer riesgos digitales.",
-      "Proteger tus cuentas y datos personales.",
-    ],
-    modulos: [
-      "Introducción a internet",
-      "Navegadores y buscadores",
-      "Privacidad y contraseñas",
-      "Prevención de riesgos digitales",
-    ],
-  },
-  {
-    id: 4,
-    nombre: "Herramientas digitales",
-    nivel: "Intermedio",
-    descripcion:
-      "Desarrolla habilidades para utilizar herramientas digitales en tus actividades diarias.",
-    imagen: "/images/courses/herramientas-digitales.jpg",
-    requisitos: [
-      "Conocimientos básicos de informática e internet.",
-    ],
-    beneficios: [
-      "Utilizar herramientas de productividad.",
-      "Colaborar en entornos digitales.",
-      "Organizar tareas y proyectos.",
-    ],
-    modulos: [
-      "Productividad digital",
-      "Almacenamiento en la nube",
-      "Herramientas colaborativas",
-      "Organización de proyectos",
-    ],
-  },
-  {
-    id: 5,
-    nombre: "Diseño digital",
-    nivel: "Intermedio",
-    descripcion:
-      "Descubre los principios del diseño y crea tus primeros proyectos visuales.",
-    imagen: "/images/courses/diseño-digital.jpg",
-    requisitos: [
-      "Manejo básico de herramientas digitales.",
-    ],
-    beneficios: [
-      "Comprender los fundamentos del diseño.",
-      "Crear piezas visuales.",
-      "Desarrollar proyectos creativos.",
-    ],
-    modulos: [
-      "Fundamentos del diseño",
-      "Color y tipografía",
-      "Herramientas de diseño",
-      "Proyecto visual",
-    ],
-  },
-  {
-    id: 6,
-    nombre: "Introducción a la programación",
-    nivel: "Intermedio",
-    descripcion:
-      "Conoce los conceptos fundamentales de la programación y la lógica computacional.",
-    imagen: "/images/courses/programación.jpg",
-    requisitos: [
-      "Conocimientos básicos de informática.",
-    ],
-    beneficios: [
-      "Comprender la lógica de programación.",
-      "Identificar variables y estructuras de control.",
-      "Resolver problemas mediante algoritmos.",
-    ],
-    modulos: [
-      "Pensamiento computacional",
-      "Algoritmos y diagramas de flujo",
-      "Variables y operadores",
-      "Condicionales y ciclos",
-    ],
-  },
-  {
-    id: 7,
-    nombre: "Desarrollo web",
-    nivel: "Avanzado",
-    descripcion:
-      "Aprende a construir sitios web utilizando tecnologías modernas.",
-    imagen: "/images/courses/desarrollo-web.jpg",
-    requisitos: [
-      "Conocimientos básicos de programación.",
-    ],
-    beneficios: [
-      "Crear estructuras web con HTML.",
-      "Aplicar estilos con CSS.",
-      "Agregar interactividad con JavaScript.",
-    ],
-    modulos: [
-      "Fundamentos del desarrollo web",
-      "HTML",
-      "CSS",
-      "JavaScript",
-      "Proyecto web final",
-    ],
-  },
-  {
-    id: 8,
-    nombre: "Análisis de datos",
-    nivel: "Avanzado",
-    descripcion:
-      "Aprende a organizar, interpretar y visualizar información para tomar decisiones.",
-    imagen: "/images/courses/análisis-de-datos.jpg",
-    requisitos: [
-      "Manejo de hojas de cálculo.",
-      "Conocimientos básicos de herramientas digitales.",
-    ],
-    beneficios: [
-      "Organizar conjuntos de datos.",
-      "Interpretar información.",
-      "Crear visualizaciones de datos.",
-    ],
-    modulos: [
-      "Introducción al análisis de datos",
-      "Preparación de datos",
-      "Análisis exploratorio",
-      "Visualización de información",
-    ],
-  },
-  {
-    id: 9,
-    nombre: "Desarrollo de proyectos digitales",
-    nivel: "Avanzado",
-    descripcion:
-      "Planifica y desarrolla proyectos digitales aplicando tus conocimientos.",
-    imagen: "/images/courses/proyectos-digitales.jpg",
-    requisitos: [
-      "Conocimientos intermedios de herramientas digitales.",
-    ],
-    beneficios: [
-      "Planificar proyectos digitales.",
-      "Organizar actividades y recursos.",
-      "Presentar soluciones tecnológicas.",
-    ],
-    modulos: [
-      "Identificación de necesidades",
-      "Planificación de proyectos",
-      "Desarrollo de soluciones",
-      "Evaluación y presentación final",
-    ],
-  },
-];
-
-const estilosNivel: Record<Nivel, string> = {
+const estilosNivel: Record<CourseLevel, string> = {
   Básico: "bg-green-100 text-green-800",
   Intermedio: "bg-blue-100 text-blue-800",
   Avanzado: "bg-purple-100 text-purple-800",
 };
 
-export function generateStaticParams() {
-  return cursos.map((curso) => ({
-    id: String(curso.id),
-  }));
-}
+export default function DetalleCursoPage() {
+  const params = useParams<{ id: string }>();
+  const { courses } = useCourses();
 
-export default async function DetalleCursoPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-
-  const curso = cursos.find(
-    (item) => item.id === Number(id)
+  const curso = courses.find(
+    (item) => item.id === Number(params.id)
   );
 
-  if (!curso) {
+  if (!curso || curso.isActive !== true) {
     notFound();
   }
 
@@ -302,25 +79,16 @@ export default async function DetalleCursoPage({
             </p>
           </div>
 
-          {/* BENEFICIOS */}
+          {/* BENEFICIOS PENDIENTES */}
           <div>
             <h2 className="mb-5 text-2xl font-bold text-slate-900">
               ¿Qué aprenderás?
             </h2>
 
-            <ul className="space-y-3">
-              {curso.beneficios.map((beneficio) => (
-                <li
-                  key={beneficio}
-                  className="flex items-start gap-3 text-slate-600"
-                >
-                  <span className="font-bold text-green-700">
-                    ✓
-                  </span>
-                  <span>{beneficio}</span>
-                </li>
-              ))}
-            </ul>
+            <p className="leading-7 text-slate-600">
+              Próximamente vas a poder conocer los objetivos y
+              aprendizajes que ofrece este curso.
+            </p>
           </div>
 
           {/* MÓDULOS */}
@@ -329,41 +97,56 @@ export default async function DetalleCursoPage({
               Contenido del curso
             </h2>
 
-            <div className="space-y-3">
-              {curso.modulos.map((modulo, index) => (
+            <div className="space-y-4">
+              {curso.modules?.map((modulo, index) => (
                 <div
-                  key={modulo}
-                  className="flex items-center gap-4 rounded-lg border border-slate-200 bg-slate-50 p-5"
+                  key={modulo.id}
+                  className="rounded-lg border border-slate-200 bg-slate-50 p-5"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 font-semibold text-white">
-                    {index + 1}
-                  </span>
+                  <div className="flex items-center gap-4">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 font-semibold text-white">
+                      {index + 1}
+                    </span>
 
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      Módulo {index + 1}
-                    </p>
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Módulo {index + 1} · {modulo.type}
+                      </p>
 
-                    <h3 className="font-semibold text-slate-900">
-                      {modulo}
-                    </h3>
+                      <h3 className="font-semibold text-slate-900">
+                        {modulo.title}
+                      </h3>
+                    </div>
                   </div>
+
+                  {modulo.classes.length > 0 && (
+                    <ul className="mt-4 space-y-2 border-t border-slate-200 pt-4">
+                      {modulo.classes.map((clase) => (
+                        <li
+                          key={clase.id}
+                          className="flex items-center gap-2 text-sm text-slate-600"
+                        >
+                          <span className="text-violet-600">✓</span>
+                          {clase.title}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               ))}
             </div>
           </div>
 
-          {/* REQUISITOS */}
+          {/* REQUISITOS PENDIENTES */}
           <div>
             <h2 className="mb-5 text-2xl font-bold text-slate-900">
               Requisitos
             </h2>
 
-            <ul className="list-disc space-y-3 pl-6 text-slate-600">
-              {curso.requisitos.map((requisito) => (
-                <li key={requisito}>{requisito}</li>
-              ))}
-            </ul>
+            <p className="leading-7 text-slate-600">
+              Próximamente se informarán los requisitos necesarios
+              para realizar este curso.
+            </p>
           </div>
         </div>
 

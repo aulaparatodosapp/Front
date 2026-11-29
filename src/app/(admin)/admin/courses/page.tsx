@@ -1,13 +1,14 @@
 "use client";
 import { useState } from "react";
 import { teachers } from "@/data/teachers/teachers";
-import { coursesMock } from "../mocks/coursesMock";
 import { categoriesMock } from "../mocks/categoriesMock";
-import CourseModal, { type Course } from "@/components/admin/CourseModal";
+import CourseModal from "@/components/admin/CourseModal";
+import type { Course } from "@/types";
 import Link from "next/link";
+import { useCourses } from "@/context/CourseContext";
 
 const Courses = () => {
-  const [courses, setCourses] = useState<Course[]>(coursesMock);
+  const { courses, setCourses } = useCourses();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
 
@@ -84,11 +85,11 @@ const Courses = () => {
               key={curso.id}
               className={`rounded-xl border p-3 shadow-md ${curso.isActive ? "border-blue-200 bg-white" : "border-slate-400 bg-slate-300" }`}>                                                  
               <p className="min-h-14 text-lg font-semibold text-slate-800">
-                {curso.name}
+                {curso.nombre}
               </p>
 
               <p className="mt-2 min-h-20 text-sm text-slate-600">
-                {curso.description}
+                {curso.descripcion}
               </p>
 
               <p className="mt-2 text-sm text-slate-600">
@@ -96,7 +97,7 @@ const Courses = () => {
               </p>
 
               <p className="mt-2 text-sm text-slate-600">
-                Nivel: {curso.level}
+                Nivel: {curso.nivel}
               </p>
 
               <p className="mt-2 text-sm text-slate-600">
@@ -104,8 +105,8 @@ const Courses = () => {
               </p>
 
               <img
-                src={curso.image}
-                alt={`Imagen del curso ${curso.name}`}
+                src={curso.imagen}
+                alt={`Imagen del curso ${curso.nombre}`}
                 className="mt-4 h-32 w-full rounded-lg object-cover"
               />
 

@@ -6,8 +6,19 @@ export interface MockAccount extends User {
 }
 
 export const mockAccounts: MockAccount[] = [
-  { id: "u1", firstName: "Lucía", lastName: "Fernández", email: "alumno@aulaparatodos.org", telefono: "+54 11 5555-1234", fechaNacimiento: "2001-04-12", fechaRegistro: "2026-01-15", password: "123456" },
-  { id: "u2", firstName: "Mateo", lastName: "Gómez", email: "premium@aulaparatodos.org", telefono: "+54 351 555-9876", fechaNacimiento: "1998-09-30", fechaRegistro: "2026-02-03", password: "123456" },
+  { id: "u1",role: "student", firstName: "Lucía", lastName: "Fernández", email: "alumno@aulaparatodos.org", telefono: "+54 11 5555-1234", fechaNacimiento: "2001-04-12", fechaRegistro: "2026-01-15", password: "123456" },
+  { id: "u2",role: "student", firstName: "Mateo", lastName: "Gómez", email: "premium@aulaparatodos.org", telefono: "+54 351 555-9876", fechaNacimiento: "1998-09-30", fechaRegistro: "2026-02-03", password: "123456" },
+  {
+  id: "u3",
+  role: "admin",
+  firstName: "Administrador",
+  lastName: "Aula",
+  email: "admin@aulaparatodos.org",
+  telefono: "+54 11 0000-0000",
+  fechaNacimiento: "1990-01-01",
+  fechaRegistro: "2026-11-29",
+  password: "admin123",
+},
 ];
 
 /** Cursos tal como los devolverá el backend. */

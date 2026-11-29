@@ -1,7 +1,9 @@
 export type EnrollmentStatus = "Activa" | "En curso" | "Pendiente" | "Completada";
+export type UserRole = "admin" | "student";
 
 export interface User {
   id: string;
+  role: UserRole;
   firstName: string;
   lastName: string;
   email: string;
@@ -27,15 +29,43 @@ export interface Lesson {
   description: string;
 }
 
+export interface CourseClass {
+  id: number;
+  title: string;
+  videoUrl?: string;
+  content?: string;
+}
+
+export type ModuleType = "obligatorio" | "adicional";
+
+export interface CourseModule {
+  id: number;
+  courseId: number;
+  title: string;
+  type: ModuleType;
+  classes: CourseClass[];
+}
+
 export type CourseLevel = "Básico" | "Intermedio" | "Avanzado";
 
 export interface Course {
   id: number;
+
+  // Información del curso
   nombre: string;
   nivel: CourseLevel;
   descripcion: string;
   imagen: string;
-  // Datos mock extra (el backend todavía no los entrega): opcionales
+
+  // Datos administrativos
+  categoryId?: number;
+  teacherId?: number;
+  isActive?: boolean;
+
+  // Contenido del curso
+  modules?: CourseModule[];
+
+  // Compatibilidad temporal con el área del alumno
   availableSlots?: number;
   lessons?: Lesson[];
 }

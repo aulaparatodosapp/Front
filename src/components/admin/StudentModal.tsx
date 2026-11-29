@@ -16,21 +16,36 @@ const StudentModal = ({ student, onClose }: StudentModalProps) => {
 
         <div className="mt-6 flex flex-col gap-4">
           <div className="flex flex-col gap-1">
-            <p className="text-sm font-medium text-slate-700">Nombre completo</p>
+            <p className="text-sm font-medium text-slate-700">
+              Nombre completo
+            </p>
             <p className="text-base text-slate-700">
               {student.name}
             </p>
           </div>
 
           <div className="flex flex-col gap-1">
-            <p className="text-sm font-medium text-slate-700">Correo electrónico</p>
+            <p className="text-sm font-medium text-slate-700">
+              Correo electrónico
+            </p>
             <p className="text-base text-slate-700">
               {student.email}
             </p>
           </div>
 
           <div className="flex flex-col gap-1">
-            <p className="text-sm font-medium text-slate-700">Beneficio asignado</p>
+            <p className="text-sm font-medium text-slate-700">
+              Fecha de registro
+            </p>
+            <p className="text-base text-slate-700">
+              {new Date(`${student.fechaRegistro}T00:00:00`).toLocaleDateString("es-AR")}
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-medium text-slate-700">
+              Beneficio asignado
+            </p>
             <span
               className={`w-fit rounded-full px-3 py-1 text-sm font-semibold ${
                 student.benefit === "Premium"
@@ -49,9 +64,9 @@ const StudentModal = ({ student, onClose }: StudentModalProps) => {
 
             {student.enrollments.length > 0 ? (
               <ul className="flex flex-col gap-2">
-                {student.enrollments.map((course, index) => (
+                {student.enrollments.map((course) => (
                   <li
-                    key={index}
+                    key={course}
                     className="rounded-lg border border-slate-300 bg-slate-50 p-2 text-sm text-slate-800"
                   >
                     {course}

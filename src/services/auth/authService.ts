@@ -1,7 +1,7 @@
 import { apiUrl, AUTH_MOCK } from "@/config/api";
 import { mockAccounts } from "@/data/mockData";
 import { apiRequest, BAD_RESPONSE } from "@/services/http";
-import type { AuthSession, RegisterPayload } from "@/types";
+import type { AuthSession, RegisterPayload, UserRole } from "@/types";
 
 /** Ruta del front a la que el backend debe volver después de Google. */
 export const GOOGLE_CALLBACK_PATH = "/auth/callback";
@@ -42,10 +42,15 @@ const asText = (v: unknown) => (typeof v === "string" || typeof v === "number" ?
 function toAuthSession(body: unknown, requireToken: boolean): AuthSession {
   const data = asObject(body);
   const user = asObject(data.user);
+  const role = user.role;
+  if (role !== "admin" && role !== "student") {
+  throw new Error(BAD_RESPONSE);
+  }
   const token = asText(data.token);
   const session: AuthSession = {
     user: {
       id: asText(user.id),
+      role,
       firstName: asText(user.firstName),
       lastName: asText(user.lastName),
       email: asText(user.email),
@@ -98,6 +103,7 @@ export const authService = {
     const acc = {
       ...data,
       id: crypto.randomUUID(), // generado por el backend
+      role: "student" as const,
       fechaRegistro: new Date().toISOString().slice(0, 10), // generado por el backend
     };
     registered.push(acc);
