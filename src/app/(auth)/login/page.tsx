@@ -2,13 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import AuthShell from "@/components/auth/AuthShell";
 import FormField from "@/components/auth/FormField";
 import GoogleButton from "@/components/auth/GoogleButton";
 import { authService } from "@/services/auth/authService";
-import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/context/ToastContext";
+import { useFinishLogin } from "@/hooks/useFinishLogin";
+import { useGoogleLogin } from "@/hooks/useGoogleLogin";
 import type { AuthSession } from "@/types";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -16,20 +15,14 @@ const EMAIL_MAX = 254;
 const PASSWORD_MAX = 64;
 
 export default function LoginPage() {
-  const router = useRouter();
-  const { setSession } = useAuth();
-  const { notify } = useToast();
+  const finish = useFinishLogin();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const finish = (session: AuthSession) => {
-    setSession(session);
-    notify(`¡Bienvenido/a, ${session.user.firstName}! Iniciaste sesión correctamente.`, "success");
-    router.replace(session.user.role === "admin" ? "/admin/dashboard" : "/dashboard");
-  };
+  const google = useGoogleLogin(setLoading, setFormError);
 
   const run = async (fn: () => Promise<AuthSession>) => {
     setFormError("");
@@ -74,7 +67,7 @@ export default function LoginPage() {
       <div className="my-4 flex items-center gap-3 text-xs text-slate-400">
         <span className="h-px flex-1 bg-slate-200" /> o <span className="h-px flex-1 bg-slate-200" />
       </div>
-      <GoogleButton disabled={loading} onClick={() => run(() => authService.loginWithGoogle())} />
+      <GoogleButton disabled={loading} onClick={google} />
 
       <p className="mt-6 text-center text-sm text-slate-500">
         ¿No tenés cuenta?{" "}
