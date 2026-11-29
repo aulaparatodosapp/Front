@@ -13,6 +13,7 @@ import { useToast } from "@/context/ToastContext";
 import type { AuthSession } from "@/types";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_MAX = 254;
 // El código de país se elige aparte; acá va solo código de área + número
 const PHONE_RE = /^\d+(?:[ -]\d+)*$/;
 const PHONE_MAX = 16; // con el código de país no supera los 20 caracteres
@@ -55,7 +56,7 @@ function validate(form: Form) {
   const email = form.email.trim();
   if (!email) errs.email = "El email es obligatorio.";
   else if (!email.includes("@")) errs.email = "El email debe contener el carácter especial @.";
-  else if (email.length < 10 || email.length > 20) errs.email = "El email debe tener entre 10 y 20 caracteres.";
+  else if (email.length > EMAIL_MAX) errs.email = `El email no puede superar los ${EMAIL_MAX} caracteres.`;
   else if (!EMAIL_RE.test(email)) errs.email = "Ingresá un email válido (ej. usuario@mail.com).";
 
   const tel = form.telefono.trim();
@@ -132,7 +133,7 @@ export default function RegisterPage() {
     setFormError("");
     setLoading(true);
     try {
-      const s = await authService.register({
+      await authService.register({
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
         email: form.email.trim(),
@@ -140,7 +141,8 @@ export default function RegisterPage() {
         fechaNacimiento: form.fechaNacimiento,
         password: form.password,
       });
-      finish(s, "¡Registro exitoso! Bienvenido/a a Aula para todos.");
+      notify("¡Cuenta creada! Revisá tu correo y luego iniciá sesión.", "success");
+      router.push("/login");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Ocurrió un error inesperado.");
       setLoading(false);
@@ -169,7 +171,7 @@ export default function RegisterPage() {
           <FormField label="Nombre" maxLength={NAME_MAX} autoComplete="given-name" {...field("firstName")} />
           <FormField label="Apellido" maxLength={NAME_MAX} autoComplete="family-name" {...field("lastName")} />
         </div>
-        <FormField label="Email" type="email" maxLength={20} autoComplete="email" {...field("email")} />
+        <FormField label="Email" type="email" maxLength={EMAIL_MAX} autoComplete="email" {...field("email")} />
         <div className="grid min-w-0 grid-cols-[7rem_minmax(0,1fr)] items-start gap-3 sm:gap-4">
           <FormSelect label="Código país" name="codigoPais" autoComplete="tel-country-code" value={form.codigoPais} onChange={set("codigoPais")}>
             {COUNTRIES.map((c) => (
