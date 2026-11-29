@@ -1,4 +1,9 @@
-export type EnrollmentStatus = "Activa" | "En curso" | "Pendiente" | "Completada";
+
+export type EnrollmentStatus =
+  | "Activa"
+  | "En curso"
+  | "Pendiente"
+  | "Completada";
 
 export interface User {
   id: string;
@@ -6,11 +11,10 @@ export interface User {
   lastName: string;
   email: string;
   telefono: string;
-  fechaNacimiento: string; // ISO yyyy-mm-dd
-  fechaRegistro: string; // ISO, generado al registrarse
+  fechaNacimiento: string;
+  fechaRegistro: string;
 }
 
-/** Datos que envía el formulario de registro (sin id ni fechaRegistro: los genera el backend) */
 export interface RegisterPayload {
   firstName: string;
   lastName: string;
@@ -27,15 +31,29 @@ export interface Lesson {
   description: string;
 }
 
-export type CourseLevel = "Básico" | "Intermedio" | "Avanzado";
+export type CourseLevel =
+  | "Básico"
+  | "Intermedio"
+  | "Avanzado";
+
+// CATEGORÍAS DE LOS CURSOS
+export type CourseCategory =
+  | "Informática"
+  | "Ofimática y productividad"
+  | "Diseño"
+  | "Programación"
+  | "Análisis de datos"
+  | "Tecnología";
 
 export interface Course {
   id: number;
   nombre: string;
   nivel: CourseLevel;
+  categoria: CourseCategory;
   descripcion: string;
   imagen: string;
-  // Datos mock extra (el backend todavía no los entrega): opcionales
+
+  // Datos mock extra
   availableSlots?: number;
   lessons?: Lesson[];
 }
@@ -44,13 +62,13 @@ export interface Enrollment {
   id: string;
   courseId: number;
   status: EnrollmentStatus;
-  progress: number; // 0-100
-  enrolledAt: string; // ISO
+  progress: number;
+  enrolledAt: string;
 }
 
 export interface Donation {
   id: string;
-  date: string; // ISO
+  date: string;
   amount: number;
   method: string;
   status: "Aprobada" | "Pendiente" | "Rechazada";
