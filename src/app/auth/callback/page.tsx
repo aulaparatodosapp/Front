@@ -4,6 +4,7 @@ import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/context/ToastContext";
 import { useFinishLogin } from "@/hooks/useFinishLogin";
+import { loginPath, pendingNext } from "@/lib/loginRedirect";
 import { authService } from "@/services/auth/authService";
 
 // Va fuera del grupo (auth): su layout redirige y ocultaría esta página al haber sesión
@@ -29,12 +30,13 @@ function GoogleCallback() {
       : authService.completeGoogleLogin();
     result
       .then((session) => {
-        if (!cancelled) finish(session);
+        if (!cancelled) finish(session, pendingNext.read());
       })
       .catch((e) => {
         if (cancelled) return;
         notify(e instanceof Error ? e.message : DEFAULT_ERROR, "error");
-        router.replace("/login");
+        // Conserva el destino para el próximo intento
+        router.replace(loginPath(pendingNext.read()));
       });
     return () => {
       cancelled = true;

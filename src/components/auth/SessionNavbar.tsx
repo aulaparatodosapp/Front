@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { useDonationsHref } from "@/hooks/useDonationsHref";
 
 /**
  * Réplica visual de `components/layout/Navbar` (sección pública) con soporte de sesión.
@@ -15,7 +16,6 @@ const links = [
   { href: "/", label: "Inicio" },
   { href: "/cursos", label: "Cursos" },
   { href: "/#nosotros", label: "Nosotros" },
-  { href: "/donaciones", label: "Donaciones" },
 ];
 
 export default function SessionNavbar() {
@@ -24,7 +24,8 @@ export default function SessionNavbar() {
   const cerrarMenu = () => setMenuAbierto(false);
   const panelActivo = usePathname().startsWith("/dashboard");
   // Dentro del panel la navegación la da el Sidebar; en login/registro se mantienen los enlaces públicos.
-  const enlaces = panelActivo ? [] : links;
+  const donacionesHref = useDonationsHref();
+  const enlaces = panelActivo ? [] : [...links, { href: donacionesHref, label: "Donaciones" }];
 
   return (
     <header className="sticky top-0 z-50 bg-slate-900 text-white shadow-md">

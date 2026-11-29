@@ -3,10 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { useDonationsHref } from "@/hooks/useDonationsHref";
 
 export default function Navbar() {
   const { user, isLoading, logout } = useAuth();
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const donacionesHref = useDonationsHref();
 
   const cerrarMenu = () => setMenuAbierto(false);
 
@@ -36,7 +38,7 @@ export default function Navbar() {
             Nosotros
           </Link>
 
-          <Link href="/donaciones" className="transition hover:text-slate-300">
+          <Link href={donacionesHref} className="transition hover:text-slate-300">
             Donaciones
           </Link>
         </div>
@@ -114,7 +116,7 @@ export default function Navbar() {
               Nosotros
             </Link>
 
-            <Link href="/donaciones" onClick={cerrarMenu}>
+            <Link href={donacionesHref} onClick={cerrarMenu}>
               Donaciones
             </Link>
 

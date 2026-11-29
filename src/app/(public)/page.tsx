@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import DonationsLink from "@/components/layout/DonationsLink";
 
 const cursos = [
   {
@@ -353,12 +354,9 @@ export default function HomePage() {
             oportunidades de educación y desarrollen habilidades para su futuro.
           </p>
 
-          <Link
-            href="/donaciones"
-            className="mt-8 inline-block rounded-lg bg-white px-8 py-3 font-semibold text-slate-900 transition hover:bg-slate-200"
-          >
+          <DonationsLink className="mt-8 inline-block rounded-lg bg-white px-8 py-3 font-semibold text-slate-900 transition hover:bg-slate-200">
             Quiero donar
-          </Link>
+          </DonationsLink>
         </div>
       </section>
     </div>

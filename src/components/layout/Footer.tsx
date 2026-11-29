@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DonationsLink from "@/components/layout/DonationsLink";
 
 export default function Footer() {
   return (
@@ -39,9 +40,9 @@ export default function Footer() {
             </li>
 
             <li>
-              <Link href="/donaciones" className="hover:text-white">
+              <DonationsLink className="hover:text-white">
                 Donaciones
-              </Link>
+              </DonationsLink>
             </li>
           </ul>
         </div>
