@@ -2,28 +2,22 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { mockCourses } from "@/data/mockData";
+import type { CourseCategory, CourseLevel } from "@/types";
+import CourseEnrollmentButton from "@/components/student/CourseEnrollmentButton";
 
-type Nivel = "Básico" | "Intermedio" | "Avanzado";
+// DATOS ADICIONALES DE CADA CURSO
 
-type Curso = {
-  id: number;
-  nombre: string;
-  nivel: Nivel;
-  descripcion: string;
-  imagen: string;
+type DetalleCurso = {
   requisitos: string[];
   beneficios: string[];
   modulos: string[];
 };
 
-const cursos: Curso[] = [
-  {
-    id: 1,
-    nombre: "Introducción a la informática",
-    nivel: "Básico",
-    descripcion:
-      "Aprende los fundamentos de la informática y el uso básico de una computadora.",
-    imagen: "/images/courses/informatica.jpg",
+// REQUISITOS, BENEFICIOS Y MÓDULOS
+
+const detallesCursos: Record<number, DetalleCurso> = {
+  1: {
     requisitos: [
       "No necesitas conocimientos previos.",
       "Tener interés en aprender informática.",
@@ -40,13 +34,8 @@ const cursos: Curso[] = [
       "Archivos y carpetas",
     ],
   },
-  {
-    id: 2,
-    nombre: "Herramientas de oficina",
-    nivel: "Básico",
-    descripcion:
-      "Conoce las herramientas esenciales para crear documentos, hojas de cálculo y presentaciones.",
-    imagen: "/images/courses/ofimatica.jpg",
+
+  2: {
     requisitos: [
       "Conocimientos básicos de informática.",
     ],
@@ -62,13 +51,8 @@ const cursos: Curso[] = [
       "Presentaciones digitales",
     ],
   },
-  {
-    id: 3,
-    nombre: "Internet y seguridad digital",
-    nivel: "Básico",
-    descripcion:
-      "Aprende a navegar por internet y proteger tu información personal.",
-    imagen: "/images/courses/seguridad-digital.jpg",
+
+  3: {
     requisitos: [
       "Conocimientos básicos de informática.",
     ],
@@ -84,13 +68,8 @@ const cursos: Curso[] = [
       "Prevención de riesgos digitales",
     ],
   },
-  {
-    id: 4,
-    nombre: "Herramientas digitales",
-    nivel: "Intermedio",
-    descripcion:
-      "Desarrolla habilidades para utilizar herramientas digitales en tus actividades diarias.",
-    imagen: "/images/courses/herramientas-digitales.jpg",
+
+  4: {
     requisitos: [
       "Conocimientos básicos de informática e internet.",
     ],
@@ -106,13 +85,8 @@ const cursos: Curso[] = [
       "Organización de proyectos",
     ],
   },
-  {
-    id: 5,
-    nombre: "Diseño digital",
-    nivel: "Intermedio",
-    descripcion:
-      "Descubre los principios del diseño y crea tus primeros proyectos visuales.",
-    imagen: "/images/courses/diseño-digital.jpg",
+
+  5: {
     requisitos: [
       "Manejo básico de herramientas digitales.",
     ],
@@ -128,13 +102,8 @@ const cursos: Curso[] = [
       "Proyecto visual",
     ],
   },
-  {
-    id: 6,
-    nombre: "Introducción a la programación",
-    nivel: "Intermedio",
-    descripcion:
-      "Conoce los conceptos fundamentales de la programación y la lógica computacional.",
-    imagen: "/images/courses/programación.jpg",
+
+  6: {
     requisitos: [
       "Conocimientos básicos de informática.",
     ],
@@ -150,13 +119,8 @@ const cursos: Curso[] = [
       "Condicionales y ciclos",
     ],
   },
-  {
-    id: 7,
-    nombre: "Desarrollo web",
-    nivel: "Avanzado",
-    descripcion:
-      "Aprende a construir sitios web utilizando tecnologías modernas.",
-    imagen: "/images/courses/desarrollo-web.jpg",
+
+  7: {
     requisitos: [
       "Conocimientos básicos de programación.",
     ],
@@ -173,13 +137,8 @@ const cursos: Curso[] = [
       "Proyecto web final",
     ],
   },
-  {
-    id: 8,
-    nombre: "Análisis de datos",
-    nivel: "Avanzado",
-    descripcion:
-      "Aprende a organizar, interpretar y visualizar información para tomar decisiones.",
-    imagen: "/images/courses/análisis-de-datos.jpg",
+
+  8: {
     requisitos: [
       "Manejo de hojas de cálculo.",
       "Conocimientos básicos de herramientas digitales.",
@@ -196,13 +155,8 @@ const cursos: Curso[] = [
       "Visualización de información",
     ],
   },
-  {
-    id: 9,
-    nombre: "Desarrollo de proyectos digitales",
-    nivel: "Avanzado",
-    descripcion:
-      "Planifica y desarrolla proyectos digitales aplicando tus conocimientos.",
-    imagen: "/images/courses/proyectos-digitales.jpg",
+
+  9: {
     requisitos: [
       "Conocimientos intermedios de herramientas digitales.",
     ],
@@ -218,19 +172,82 @@ const cursos: Curso[] = [
       "Evaluación y presentación final",
     ],
   },
-];
-
-const estilosNivel: Record<Nivel, string> = {
-  Básico: "bg-green-100 text-green-800",
-  Intermedio: "bg-blue-100 text-blue-800",
-  Avanzado: "bg-purple-100 text-purple-800",
 };
 
+// COLORES DE LOS NIVELES
+
+const coloresNivel: Record<
+  CourseLevel,
+  { backgroundColor: string; color: string }
+> = {
+  Básico: {
+    backgroundColor: "#dcfce7",
+    color: "#166534",
+  },
+  Intermedio: {
+    backgroundColor: "#dbeafe",
+    color: "#1e40af",
+  },
+  Avanzado: {
+    backgroundColor: "#f3e8ff",
+    color: "#6b21a8",
+  },
+};
+
+// COLORES DE LAS CATEGORÍAS
+
+const coloresCategoria: Record<
+  CourseCategory,
+  { backgroundColor: string; color: string }
+> = {
+  Informática: {
+    backgroundColor: "#e0f2fe",
+    color: "#075985",
+  },
+  "Ofimática y productividad": {
+    backgroundColor: "#fef3c7",
+    color: "#92400e",
+  },
+  Diseño: {
+    backgroundColor: "#fce7f3",
+    color: "#9d174d",
+  },
+  Programación: {
+    backgroundColor: "#e0e7ff",
+    color: "#3730a3",
+  },
+  "Análisis de datos": {
+    backgroundColor: "#ccfbf1",
+    color: "#115e59",
+  },
+  Tecnología: {
+    backgroundColor: "#ffedd5",
+    color: "#9a3412",
+  },
+};
+
+// ESTILO GENERAL DE LAS ETIQUETAS
+
+const estiloEtiqueta = {
+  display: "inline-flex",
+  alignItems: "center",
+  width: "fit-content",
+  borderRadius: "9999px",
+  padding: "4px 12px",
+  fontSize: "12px",
+  fontWeight: 600,
+  lineHeight: "18px",
+};
+
+// GENERAR LAS RUTAS DE LOS CURSOS
+
 export function generateStaticParams() {
-  return cursos.map((curso) => ({
+  return mockCourses.map((curso) => ({
     id: String(curso.id),
   }));
 }
+
+// PÁGINA DE DETALLE
 
 export default async function DetalleCursoPage({
   params,
@@ -239,19 +256,35 @@ export default async function DetalleCursoPage({
 }) {
   const { id } = await params;
 
-  const curso = cursos.find(
+  // BUSCAR EL CURSO
+
+  const cursoBase = mockCourses.find(
     (item) => item.id === Number(id)
   );
 
-  if (!curso) {
+  // BUSCAR SUS DATOS ADICIONALES
+
+  const detalle = detallesCursos[Number(id)];
+
+  if (!cursoBase || !detalle) {
     notFound();
   }
 
+  // COMBINAR LOS DATOS DEL CURSO
+
+  const curso = {
+    ...cursoBase,
+    ...detalle,
+  };
+
   return (
     <main className="min-h-screen bg-white text-slate-700">
+
       {/* ENCABEZADO */}
+
       <section className="bg-slate-50 px-6 py-14">
         <div className="mx-auto max-w-7xl">
+
           <Link
             href="/cursos"
             className="mb-6 inline-block text-sm font-semibold text-slate-600 hover:text-slate-900"
@@ -259,11 +292,42 @@ export default async function DetalleCursoPage({
             ← Volver a cursos
           </Link>
 
-          <span
-            className={`block w-fit rounded-full px-3 py-1 text-sm font-semibold ${estilosNivel[curso.nivel]}`}
+          {/* ETIQUETAS DE NIVEL Y CATEGORÍA */}
+
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: "8px",
+            }}
           >
-            {curso.nivel}
-          </span>
+
+            <span
+              style={{
+                ...estiloEtiqueta,
+                ...coloresNivel[curso.nivel],
+              }}
+            >
+              {curso.nivel}
+            </span>
+
+            <Link
+              href={`/cursos?categoria=${encodeURIComponent(
+                curso.categoria
+              )}`}
+              style={{
+                ...estiloEtiqueta,
+                ...coloresCategoria[curso.categoria],
+                textDecoration: "none",
+              }}
+            >
+              {curso.categoria}
+            </Link>
+
+          </div>
+
+          {/* NOMBRE DEL CURSO */}
 
           <h1 className="mt-5 max-w-3xl text-4xl font-bold text-slate-900 md:text-5xl">
             {curso.nombre}
@@ -272,10 +336,12 @@ export default async function DetalleCursoPage({
           <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-600">
             {curso.descripcion}
           </p>
+
         </div>
       </section>
 
-      {/* CONTENIDO */}
+      {/* CONTENIDO PRINCIPAL */}
+
       <section
         className="mx-auto max-w-7xl px-6 py-14"
         style={{
@@ -286,10 +352,15 @@ export default async function DetalleCursoPage({
           alignItems: "start",
         }}
       >
+
         {/* INFORMACIÓN DEL CURSO */}
+
         <div className="space-y-10">
+
           {/* DESCRIPCIÓN */}
+
           <div>
+
             <h2 className="mb-4 text-2xl font-bold text-slate-900">
               Acerca de este curso
             </h2>
@@ -299,46 +370,63 @@ export default async function DetalleCursoPage({
               para ayudarte a desarrollar nuevas habilidades
               mediante contenidos organizados por módulos.
             </p>
+
           </div>
 
           {/* BENEFICIOS */}
+
           <div>
+
             <h2 className="mb-5 text-2xl font-bold text-slate-900">
               ¿Qué aprenderás?
             </h2>
 
             <ul className="space-y-3">
+
               {curso.beneficios.map((beneficio) => (
                 <li
                   key={beneficio}
                   className="flex items-start gap-3 text-slate-600"
                 >
-                  <span className="font-bold text-green-700">
+
+                  <span
+                    className="font-bold"
+                    style={{ color: "#15803d" }}
+                  >
                     ✓
                   </span>
+
                   <span>{beneficio}</span>
+
                 </li>
               ))}
+
             </ul>
+
           </div>
 
           {/* MÓDULOS */}
+
           <div>
+
             <h2 className="mb-5 text-2xl font-bold text-slate-900">
               Contenido del curso
             </h2>
 
             <div className="space-y-3">
+
               {curso.modulos.map((modulo, index) => (
                 <div
                   key={modulo}
                   className="flex items-center gap-4 rounded-lg border border-slate-200 bg-slate-50 p-5"
                 >
+
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 font-semibold text-white">
                     {index + 1}
                   </span>
 
                   <div>
+
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                       Módulo {index + 1}
                     </p>
@@ -346,30 +434,46 @@ export default async function DetalleCursoPage({
                     <h3 className="font-semibold text-slate-900">
                       {modulo}
                     </h3>
+
                   </div>
+
                 </div>
               ))}
+
             </div>
+
           </div>
 
           {/* REQUISITOS */}
+
           <div>
+
             <h2 className="mb-5 text-2xl font-bold text-slate-900">
               Requisitos
             </h2>
 
             <ul className="list-disc space-y-3 pl-6 text-slate-600">
+
               {curso.requisitos.map((requisito) => (
-                <li key={requisito}>{requisito}</li>
+                <li key={requisito}>
+                  {requisito}
+                </li>
               ))}
+
             </ul>
+
           </div>
+
         </div>
 
         {/* TARJETA LATERAL */}
+
         <aside>
+
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md">
+
             {/* FOTOGRAFÍA */}
+
             <Image
               src={curso.imagen}
               alt={curso.nombre}
@@ -379,7 +483,9 @@ export default async function DetalleCursoPage({
             />
 
             {/* INFORMACIÓN DE INSCRIPCIÓN */}
+
             <div className="p-6">
+
               <h2 className="text-xl font-bold text-slate-900">
                 Comienza a aprender
               </h2>
@@ -389,26 +495,86 @@ export default async function DetalleCursoPage({
                 para desarrollar nuevas habilidades.
               </p>
 
-              <div className="mt-6 rounded-lg bg-slate-100 p-4">
-                <p className="text-sm text-slate-600">
-                  Nivel del curso
-                </p>
+              {/* INFORMACIÓN GENERAL DEL CURSO */}
 
-                <p className="mt-1 font-semibold text-slate-900">
-                  {curso.nivel}
-                </p>
+              <div
+                className="mt-6 rounded-xl p-5"
+                style={{
+                  backgroundColor: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                }}
+              >
+
+                {/* CATEGORÍA */}
+
+                <div className="border-b border-slate-200 pb-4">
+
+                  <p className="mb-2 text-sm text-slate-600">
+                    Categoría del curso
+                  </p>
+
+                  <Link
+                    href={`/cursos?categoria=${encodeURIComponent(
+                      curso.categoria
+                    )}`}
+                    style={{
+                      ...estiloEtiqueta,
+                      ...coloresCategoria[curso.categoria],
+                      textDecoration: "none",
+                    }}
+                  >
+                    {curso.categoria}
+                  </Link>
+
+                </div>
+
+                {/* NIVEL */}
+
+                <div className="border-b border-slate-200 py-4">
+
+                  <p className="mb-2 text-sm text-slate-600">
+                    Nivel del curso
+                  </p>
+
+                  <span
+                    style={{
+                      ...estiloEtiqueta,
+                      ...coloresNivel[curso.nivel],
+                    }}
+                  >
+                    {curso.nivel}
+                  </span>
+
+                </div>
+
+                {/* CANTIDAD DE MÓDULOS */}
+
+                <div className="pt-4">
+
+                  <p className="text-sm text-slate-600">
+                    Contenido del curso
+                  </p>
+
+                  <p className="mt-1 font-semibold text-slate-900">
+                    {curso.modulos.length} módulos de aprendizaje
+                  </p>
+
+                </div>
+
               </div>
 
-              <Link
-                href="/register"
-                className="mt-6 block rounded-lg bg-slate-900 px-5 py-3 text-center font-semibold text-white transition hover:bg-slate-700"
-              >
-                Inscribirme al curso
-              </Link>
+              {/* COMPONENTE DE INSCRIPCIÓN */}
+
+              <CourseEnrollmentButton courseId={curso.id} />
+
             </div>
+
           </div>
+
         </aside>
+
       </section>
+
     </main>
   );
 }

@@ -1,95 +1,129 @@
+
 import Image from "next/image";
 import Link from "next/link";
+import { mockCourses } from "@/data/mockData";
+import type { CourseCategory, CourseLevel } from "@/types";
 
-const cursos = [
+// CURSOS
+const cursos = mockCourses;
+
+// CATEGORÍAS
+const categorias: {
+  nombre: CourseCategory;
+  descripcion: string;
+  imagen: string;
+}[] = [
   {
-    id: 1,
-    nombre: "Introducción a la informática",
-    nivel: "Básico",
+    nombre: "Informática",
     descripcion:
-      "Aprende los fundamentos de la informática y el uso básico de una computadora.",
+      "Domina los fundamentos de la informática y la seguridad digital.",
     imagen: "/images/courses/informatica.jpg",
   },
   {
-    id: 2,
-    nombre: "Herramientas de oficina",
-    nivel: "Básico",
+    nombre: "Ofimática y productividad",
     descripcion:
-      "Conoce las herramientas esenciales para crear documentos, hojas de cálculo y presentaciones.",
+      "Mejora tu productividad con herramientas de oficina y recursos digitales.",
     imagen: "/images/courses/ofimatica.jpg",
   },
   {
-    id: 3,
-    nombre: "Internet y seguridad digital",
-    nivel: "Básico",
+    nombre: "Diseño",
     descripcion:
-      "Aprende a navegar por internet y proteger tu información personal.",
-    imagen: "/images/courses/seguridad-digital.jpg",
-  },
-  {
-    id: 4,
-    nombre: "Herramientas digitales",
-    nivel: "Intermedio",
-    descripcion:
-      "Desarrolla habilidades para utilizar herramientas digitales en tus actividades diarias.",
-    imagen: "/images/courses/herramientas-digitales.jpg",
-  },
-  {
-    id: 5,
-    nombre: "Diseño digital",
-    nivel: "Intermedio",
-    descripcion:
-      "Descubre los principios del diseño y crea tus primeros proyectos visuales.",
+      "Desarrolla tu creatividad y crea proyectos visuales.",
     imagen: "/images/courses/diseño-digital.jpg",
   },
   {
-    id: 6,
-    nombre: "Introducción a la programación",
-    nivel: "Intermedio",
+    nombre: "Programación",
     descripcion:
-      "Conoce los conceptos fundamentales de la programación y la lógica computacional.",
+      "Aprende a programar y desarrollar sitios web.",
     imagen: "/images/courses/programación.jpg",
   },
   {
-    id: 7,
-    nombre: "Desarrollo web",
-    nivel: "Avanzado",
-    descripcion:
-      "Aprende a construir sitios web utilizando tecnologías modernas.",
-    imagen: "/images/courses/desarrollo-web.jpg",
-  },
-  {
-    id: 8,
     nombre: "Análisis de datos",
-    nivel: "Avanzado",
     descripcion:
-      "Aprende a organizar, interpretar y visualizar información para tomar decisiones.",
+      "Organiza, interpreta y visualiza información.",
     imagen: "/images/courses/análisis-de-datos.jpg",
   },
   {
-    id: 9,
-    nombre: "Desarrollo de proyectos digitales",
-    nivel: "Avanzado",
+    nombre: "Tecnología",
     descripcion:
-      "Planifica y desarrolla proyectos digitales aplicando tus conocimientos.",
+      "Desarrolla soluciones y proyectos digitales.",
     imagen: "/images/courses/proyectos-digitales.jpg",
   },
 ];
 
-const coloresNivel: Record<string, string> = {
-  Básico: "bg-green-100 text-green-800",
-  Intermedio: "bg-blue-100 text-blue-800",
-  Avanzado: "bg-purple-100 text-purple-800",
+// COLORES DE LOS NIVELES
+const coloresNivel: Record<
+  CourseLevel,
+  { backgroundColor: string; color: string }
+> = {
+  Básico: {
+    backgroundColor: "#dcfce7",
+    color: "#166534",
+  },
+  Intermedio: {
+    backgroundColor: "#dbeafe",
+    color: "#1e40af",
+  },
+  Avanzado: {
+    backgroundColor: "#f3e8ff",
+    color: "#6b21a8",
+  },
+};
+
+// COLORES DE LAS CATEGORÍAS
+const coloresCategoria: Record<
+  CourseCategory,
+  { backgroundColor: string; color: string }
+> = {
+  Informática: {
+    backgroundColor: "#e0f2fe",
+    color: "#075985",
+  },
+  "Ofimática y productividad": {
+    backgroundColor: "#fef3c7",
+    color: "#92400e",
+  },
+  Diseño: {
+    backgroundColor: "#fce7f3",
+    color: "#9d174d",
+  },
+  Programación: {
+    backgroundColor: "#e0e7ff",
+    color: "#3730a3",
+  },
+  "Análisis de datos": {
+    backgroundColor: "#ccfbf1",
+    color: "#115e59",
+  },
+  Tecnología: {
+    backgroundColor: "#ffedd5",
+    color: "#9a3412",
+  },
+};
+
+// ESTILO GENERAL DE LAS ETIQUETAS
+const estiloEtiqueta = {
+  display: "inline-flex",
+  alignItems: "center",
+  width: "fit-content",
+  borderRadius: "9999px",
+  padding: "4px 12px",
+  fontSize: "12px",
+  fontWeight: 600,
+  lineHeight: "18px",
 };
 
 export default function HomePage() {
   return (
     <div className="w-full bg-white">
+
       {/* BIENVENIDA */}
 
       <section className="w-full bg-slate-100">
         <div className="home-hero mx-auto max-w-7xl px-6 py-16">
+
           {/* TEXTO */}
+
           <div className="home-hero-text">
             <span className="inline-block rounded-full bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">
               Educación para todos
@@ -97,12 +131,15 @@ export default function HomePage() {
 
             <h1 className="mt-6 text-4xl font-extrabold leading-tight text-slate-900 md:text-5xl">
               Aprende hoy,
-              <span className="block text-slate-600">construye tu futuro.</span>
+              <span className="block text-slate-600">
+                construye tu futuro.
+              </span>
             </h1>
 
             <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">
-              Descubre nuevas oportunidades de aprendizaje con nuestros nueve
-              cursos organizados en niveles básico, intermedio y avanzado.
+              Descubre nuevas oportunidades de aprendizaje con nuestros
+              nueve cursos organizados en seis categorías y tres niveles:
+              básico, intermedio y avanzado.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-4">
@@ -123,6 +160,7 @@ export default function HomePage() {
           </div>
 
           {/* IMAGEN DEL HERO */}
+
           <div className="home-hero-image overflow-hidden rounded-2xl shadow-md">
             <Image
               src="/images/home/hero-educacion.jpg"
@@ -133,24 +171,57 @@ export default function HomePage() {
               className="block h-80 w-full object-cover"
             />
           </div>
+
         </div>
       </section>
 
       {/* NIVELES DE APRENDIZAJE */}
 
       <section className="mx-auto max-w-7xl px-6 py-12">
-        <div className="grid gap-5 md:grid-cols-3">
-          <div className="rounded-xl border border-green-200 bg-green-50 p-6 text-center">
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns:
+              "repeat(auto-fit, minmax(min(100%, 250px), 1fr))",
+            gap: "20px",
+          }}
+        >
+
+          {/* NIVEL BÁSICO */}
+
+          <div
+            className="rounded-xl p-6 text-center"
+            style={{
+              backgroundColor: "#f0fdf4",
+              border: "1px solid #bbf7d0",
+            }}
+          >
             <h2 className="font-bold text-slate-900">
-              3 cursos de nivel básico
+              {cursos.filter(
+                (curso) => curso.nivel === "Básico"
+              ).length}{" "}
+              cursos de nivel básico
             </h2>
 
-            <p className="mt-2 text-sm text-slate-600">Comienza desde cero</p>
+            <p className="mt-2 text-sm text-slate-600">
+              Comienza desde cero
+            </p>
           </div>
 
-          <div className="rounded-xl border border-blue-200 bg-blue-50 p-6 text-center">
+          {/* NIVEL INTERMEDIO */}
+
+          <div
+            className="rounded-xl p-6 text-center"
+            style={{
+              backgroundColor: "#eff6ff",
+              border: "1px solid #bfdbfe",
+            }}
+          >
             <h2 className="font-bold text-slate-900">
-              3 cursos de nivel intermedio
+              {cursos.filter(
+                (curso) => curso.nivel === "Intermedio"
+              ).length}{" "}
+              cursos de nivel intermedio
             </h2>
 
             <p className="mt-2 text-sm text-slate-600">
@@ -158,76 +229,268 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="rounded-xl border border-purple-200 bg-purple-50 p-6 text-center">
+          {/* NIVEL AVANZADO */}
+
+          <div
+            className="rounded-xl p-6 text-center"
+            style={{
+              backgroundColor: "#faf5ff",
+              border: "1px solid #e9d5ff",
+            }}
+          >
             <h2 className="font-bold text-slate-900">
-              3 cursos de nivel avanzado
+              {cursos.filter(
+                (curso) => curso.nivel === "Avanzado"
+              ).length}{" "}
+              cursos de nivel avanzado
             </h2>
 
             <p className="mt-2 text-sm text-slate-600">
               Perfecciona tus habilidades
             </p>
           </div>
+
         </div>
       </section>
 
-      {/* CURSOS */}
+      {/* CATEGORÍAS DE APRENDIZAJE */}
+
+      <section
+        id="categorias"
+        className="border-t border-slate-200 bg-slate-50 py-16"
+      >
+        <div className="mx-auto max-w-7xl px-6">
+
+          <div className="mb-10 text-center">
+            <h2 className="text-3xl font-bold text-slate-900 md:text-4xl">
+              Explora nuestras categorías
+            </h2>
+
+            <p className="mx-auto mt-4 max-w-2xl text-slate-600">
+              Encuentra el área de aprendizaje que mejor se adapte
+              a tus intereses y objetivos.
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
+              gap: "24px",
+            }}
+          >
+            {categorias.map((categoria) => {
+              const cantidadCursos = cursos.filter(
+                (curso) => curso.categoria === categoria.nombre
+              ).length;
+
+              return (
+                <Link
+                  key={categoria.nombre}
+                  href={`/cursos?categoria=${encodeURIComponent(
+                    categoria.nombre
+                  )}`}
+                  className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                >
+
+                  {/* IMAGEN DE LA CATEGORÍA */}
+
+                  <div className="h-40 w-full overflow-hidden">
+                    <Image
+                      src={categoria.imagen}
+                      alt={categoria.nombre}
+                      width={600}
+                      height={350}
+                      className="block h-40 w-full object-cover transition duration-300 group-hover:scale-105"
+                    />
+                  </div>
+
+                  {/* INFORMACIÓN DE LA CATEGORÍA */}
+
+                  <div className="flex flex-1 flex-col p-6">
+
+                    <span
+                      style={{
+                        ...estiloEtiqueta,
+                        ...coloresCategoria[categoria.nombre],
+                        marginBottom: "12px",
+                      }}
+                    >
+                      {cantidadCursos}{" "}
+                      {cantidadCursos === 1 ? "curso" : "cursos"}
+                    </span>
+
+                    <h3 className="mb-3 text-xl font-bold text-slate-900">
+                      {categoria.nombre}
+                    </h3>
+
+                    <p className="mb-5 text-sm leading-6 text-slate-600">
+                      {categoria.descripcion}
+                    </p>
+
+                    <span className="mt-auto font-semibold text-slate-900">
+                      Explorar categoría →
+                    </span>
+
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* CURSOS ORGANIZADOS POR CATEGORÍA */}
 
       <section className="border-t border-slate-200 bg-white py-16">
         <div className="mx-auto max-w-7xl px-6">
-          <div className="mb-10 text-center">
+
+          <div className="mb-12 text-center">
             <h2 className="text-3xl font-bold text-slate-900 md:text-4xl">
               Descubre nuestros cursos
             </h2>
 
             <p className="mx-auto mt-4 max-w-2xl text-slate-600">
               Encuentra el curso ideal para desarrollar tus habilidades
-              digitales.
+              digitales, según tus intereses y nivel de conocimiento.
             </p>
           </div>
 
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {cursos.map((curso) => (
-              <article
-                key={curso.id}
-                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+          {categorias.map((categoria) => {
+            const cursosCategoria = cursos.filter(
+              (curso) => curso.categoria === categoria.nombre
+            );
+
+            return (
+              <div
+                key={categoria.nombre}
+                className="mb-12"
               >
-                {/* IMAGEN DEL CURSO */}
-                <div className="h-44 w-full overflow-hidden">
-                  <Image
-                    src={curso.imagen}
-                    alt={curso.nombre}
-                    width={600}
-                    height={350}
-                    className="block h-44 w-full object-cover"
-                  />
-                </div>
 
-                {/* INFORMACIÓN DEL CURSO */}
-                <div className="flex min-h-64 flex-col p-6">
-                  <span
-                    className={`mb-3 w-fit rounded-full px-3 py-1 text-xs font-semibold ${coloresNivel[curso.nivel]}`}
-                  >
-                    {curso.nivel}
-                  </span>
+                {/* ENCABEZADO DE LA CATEGORÍA */}
 
-                  <h3 className="mb-3 text-xl font-bold text-slate-900">
-                    {curso.nombre}
-                  </h3>
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
 
-                  <p className="mb-5 line-clamp-3 text-sm leading-6 text-slate-600">
-                    {curso.descripcion}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h3 className="text-2xl font-bold text-slate-900">
+                      {categoria.nombre}
+                    </h3>
+
+                    <span
+                      style={{
+                        ...estiloEtiqueta,
+                        ...coloresCategoria[categoria.nombre],
+                      }}
+                    >
+                      {cursosCategoria.length}{" "}
+                      {cursosCategoria.length === 1
+                        ? "curso"
+                        : "cursos"}
+                    </span>
+                  </div>
 
                   <Link
-                    href={`/cursos/${curso.id}`}
-                    className="mt-auto block rounded-lg bg-slate-900 px-5 py-3 text-center font-semibold text-white transition hover:bg-slate-700"
+                    href={`/cursos?categoria=${encodeURIComponent(
+                      categoria.nombre
+                    )}`}
+                    className="text-sm font-semibold text-slate-600 transition hover:text-slate-900"
                   >
-                    Ver curso
+                    Ver categoría →
                   </Link>
+
                 </div>
-              </article>
-            ))}
-          </div>
+
+                {/* TARJETAS DE LOS CURSOS */}
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns:
+                      "repeat(auto-fill, minmax(min(100%, 300px), 1fr))",
+                    gap: "24px",
+                  }}
+                >
+                  {cursosCategoria.map((curso) => (
+                    <article
+                      key={curso.id}
+                      className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                    >
+
+                      {/* IMAGEN DEL CURSO */}
+
+                      <div className="h-44 w-full overflow-hidden">
+                        <Image
+                          src={curso.imagen}
+                          alt={curso.nombre}
+                          width={600}
+                          height={350}
+                          className="block h-44 w-full object-cover"
+                        />
+                      </div>
+
+                      {/* INFORMACIÓN DEL CURSO */}
+
+                      <div className="flex min-h-64 flex-1 flex-col p-6">
+
+                        {/* ETIQUETAS DE NIVEL Y CATEGORÍA */}
+
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            alignItems: "center",
+                            gap: "8px",
+                            marginBottom: "12px",
+                          }}
+                        >
+
+                          {/* NIVEL */}
+
+                          <span
+                            style={{
+                              ...estiloEtiqueta,
+                              ...coloresNivel[curso.nivel],
+                            }}
+                          >
+                            {curso.nivel}
+                          </span>
+
+                          {/* CATEGORÍA */}
+
+                          <span
+                            style={{
+                              ...estiloEtiqueta,
+                              ...coloresCategoria[curso.categoria],
+                            }}
+                          >
+                            {curso.categoria}
+                          </span>
+
+                        </div>
+
+                        <h4 className="mb-3 text-xl font-bold text-slate-900">
+                          {curso.nombre}
+                        </h4>
+
+                        <p className="mb-5 line-clamp-3 text-sm leading-6 text-slate-600">
+                          {curso.descripcion}
+                        </p>
+
+                        <Link
+                          href={`/cursos/${curso.id}`}
+                          className="mt-auto block rounded-lg bg-slate-900 px-5 py-3 text-center font-semibold text-white transition hover:bg-slate-700"
+                        >
+                          Ver curso
+                        </Link>
+
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
 
           <div className="mt-12 text-center">
             <Link
@@ -237,10 +500,12 @@ export default function HomePage() {
               Ver catálogo de cursos
             </Link>
           </div>
+
         </div>
       </section>
 
       {/* SOBRE NOSOTROS */}
+
       <section id="nosotros" className="bg-slate-50 py-20">
         <div
           className="mx-auto max-w-7xl px-6"
@@ -252,7 +517,9 @@ export default function HomePage() {
             alignItems: "center",
           }}
         >
+
           {/* IMAGEN */}
+
           <div className="overflow-hidden rounded-2xl shadow-md">
             <Image
               src="/images/home/sobre-nosotros.jpg"
@@ -264,6 +531,7 @@ export default function HomePage() {
           </div>
 
           {/* TEXTO */}
+
           <div>
             <span className="font-semibold text-slate-600">
               Nuestra organización
@@ -291,6 +559,7 @@ export default function HomePage() {
               Conoce nuestros cursos
             </Link>
           </div>
+
         </div>
       </section>
 
@@ -298,7 +567,9 @@ export default function HomePage() {
 
       <section className="bg-white py-20">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 lg:grid-cols-2">
+
           {/* TEXTO */}
+
           <div className="min-w-0">
             <span className="font-semibold text-slate-600">
               Aprendemos juntos
@@ -337,6 +608,7 @@ export default function HomePage() {
               className="block h-72 w-full object-cover sm:h-96"
             />
           </div>
+
         </div>
       </section>
 
@@ -344,6 +616,7 @@ export default function HomePage() {
 
       <section className="bg-slate-900 py-20 text-white">
         <div className="mx-auto max-w-4xl px-6 text-center">
+
           <h2 className="text-3xl font-bold md:text-4xl">
             Ayúdanos a transformar vidas
           </h2>
@@ -359,8 +632,10 @@ export default function HomePage() {
           >
             Quiero donar
           </Link>
+
         </div>
       </section>
+
     </div>
   );
 }
