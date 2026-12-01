@@ -13,7 +13,12 @@ const ENDPOINTS = {
 };
 
 /** Roles del backend → roles que usa el front. */
-const ROLES: Record<string, UserRole> = { alumno: "student", administrador: "admin" };
+const ROLES: Record<string, UserRole> = {
+  student: "student",
+  admin: "admin",
+  alumno: "student",
+  administrador: "admin",
+};
 
 const delay = (ms = 700) => new Promise((r) => setTimeout(r, ms));
 
