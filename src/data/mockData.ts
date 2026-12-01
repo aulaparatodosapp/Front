@@ -6,17 +6,17 @@ export interface MockAccount extends User {
 }
 
 export const mockAccounts: MockAccount[] = [
-  { id: "u1",role: "student", firstName: "Lucía", lastName: "Fernández", email: "alumno@aulaparatodos.org", telefono: "+54 11 5555-1234", fechaNacimiento: "2001-04-12", fechaRegistro: "2026-01-15", password: "123456" },
-  { id: "u2",role: "student", firstName: "Mateo", lastName: "Gómez", email: "premium@aulaparatodos.org", telefono: "+54 351 555-9876", fechaNacimiento: "1998-09-30", fechaRegistro: "2026-02-03", password: "123456" },
+  { id: "u1",role: "student", name: "Lucía", lastName: "Fernández", email: "alumno@aulaparatodos.org", phoneCountryCode: "+54", phone: "1155551234", birthDate: "2001-04-12", password: "123456" },
+  { id: "u2",role: "student", name: "Mateo", lastName: "Gómez", email: "premium@aulaparatodos.org", phoneCountryCode: "+54", phone: "3515559876", birthDate: "1998-09-30", password: "123456" },
   {
   id: "u3",
   role: "admin",
-  firstName: "Administrador",
+  name: "Administrador",
   lastName: "Aula",
   email: "admin@aulaparatodos.org",
-  telefono: "+54 11 0000-0000",
-  fechaNacimiento: "1990-01-01",
-  fechaRegistro: "2026-11-29",
+  phoneCountryCode: "+54",
+  phone: "1100000000",
+  birthDate: "1990-01-01",
   password: "admin123",
 },
 ];

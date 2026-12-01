@@ -5,13 +5,15 @@ import Link from "next/link";
 import AuthShell from "@/components/auth/AuthShell";
 import FormField from "@/components/auth/FormField";
 import GoogleButton from "@/components/auth/GoogleButton";
+import { AUTH_MOCK } from "@/config/api";
 import { authService } from "@/services/auth/authService";
 import { useFinishLogin } from "@/hooks/useFinishLogin";
 import { useGoogleLogin } from "@/hooks/useGoogleLogin";
-import type { AuthSession } from "@/types";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMAIL_MAX = 254;
+// El backend exige 8; las cuentas mock usan contraseñas más cortas
+const PASSWORD_MIN = AUTH_MOCK ? 6 : 8;
 const PASSWORD_MAX = 64;
 
 export default function LoginPage() {
@@ -24,11 +26,11 @@ export default function LoginPage() {
 
   const google = useGoogleLogin(setLoading, setFormError);
 
-  const run = async (fn: () => Promise<AuthSession>) => {
+  const run = async () => {
     setFormError("");
     setLoading(true);
     try {
-      finish(await fn());
+      finish(await authService.login(email.trim(), password));
     } catch (e) {
       setFormError(e instanceof Error ? e.message : "Ocurrió un error inesperado.");
       setLoading(false);
@@ -42,11 +44,11 @@ export default function LoginPage() {
     else if (email.length > EMAIL_MAX) errs.email = `El email no puede superar los ${EMAIL_MAX} caracteres.`;
     else if (!EMAIL_RE.test(email)) errs.email = "Ingresá un email válido.";
     if (!password) errs.password = "La contraseña es obligatoria.";
-    else if (password.length < 6) errs.password = "La contraseña debe tener al menos 6 caracteres.";
+    else if (password.length < PASSWORD_MIN) errs.password = `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres.`;
     else if (password.length > PASSWORD_MAX) errs.password = `La contraseña no puede superar los ${PASSWORD_MAX} caracteres.`;
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    run(() => authService.login(email.trim(), password));
+    run();
   };
 
   return (
@@ -67,7 +69,7 @@ export default function LoginPage() {
       <div className="my-4 flex items-center gap-3 text-xs text-slate-400">
         <span className="h-px flex-1 bg-slate-200" /> o <span className="h-px flex-1 bg-slate-200" />
       </div>
-      <GoogleButton disabled={loading} onClick={google} />
+      <GoogleButton disabled={loading} onCredential={google} onError={setFormError} />
 
       <p className="mt-6 text-center text-sm text-slate-500">
         ¿No tenés cuenta?{" "}

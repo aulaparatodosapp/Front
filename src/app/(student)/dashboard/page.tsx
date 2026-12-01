@@ -37,7 +37,7 @@ export default function DashboardPage() {
   if (!user) return null;
   if (loading) return <p className="text-slate-500">Cargando tus datos...</p>;
 
-  const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.toUpperCase();
+  const initials = `${user.name[0] ?? ""}${user.lastName?.[0] ?? ""}`.toUpperCase();
 
   return (
     <>
@@ -46,7 +46,7 @@ export default function DashboardPage() {
           <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xl font-bold text-white">{initials}</div>
           <div className="min-w-0">
             <p className="text-lg font-semibold">
-              {user.firstName} {user.lastName}
+              {user.name} {user.lastName}
             </p>
             <p className="break-words text-sm text-slate-500">{user.email}</p>
           </div>

@@ -29,7 +29,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setSessionState(JSON.parse(raw) as AuthSession);
+      const stored: unknown = raw ? JSON.parse(raw) : null;
+      if (authService.isUsableSession(stored)) setSessionState(stored);
+      else localStorage.removeItem(STORAGE_KEY);
     } catch {
       localStorage.removeItem(STORAGE_KEY);
     }

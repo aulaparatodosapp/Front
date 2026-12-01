@@ -10,17 +10,21 @@ import GoogleButton from "@/components/auth/GoogleButton";
 import { authService } from "@/services/auth/authService";
 import { useToast } from "@/context/ToastContext";
 import { useGoogleLogin } from "@/hooks/useGoogleLogin";
+import type { RegisterPayload } from "@/types";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMAIL_MAX = 254;
 // El código de país se elige aparte; acá va solo código de área + número
 const PHONE_RE = /^\d+(?:[ -]\d+)*$/;
 const PHONE_MAX = 16; // con el código de país no supera los 20 caracteres
+// Mismos países que acepta el backend (GET /users/phone-countries)
 const COUNTRIES = [
   { code: "+54", iso: "AR", name: "Argentina", minDigits: 10, maxDigits: 11, example: "11 5555-1234" },
+  { code: "+56", iso: "CL", name: "Chile", minDigits: 9, maxDigits: 9, example: "9 6123-4567" },
   { code: "+57", iso: "CO", name: "Colombia", minDigits: 10, maxDigits: 10, example: "300 123-4567" },
-  { code: "+53", iso: "CU", name: "Cuba", minDigits: 8, maxDigits: 8, example: "5 123-4567" },
-  { code: "+55", iso: "BR", name: "Brasil", minDigits: 10, maxDigits: 11, example: "11 91234-5678" },
+  { code: "+52", iso: "MX", name: "México", minDigits: 10, maxDigits: 10, example: "55 1234-5678" },
+  { code: "+51", iso: "PE", name: "Perú", minDigits: 8, maxDigits: 9, example: "912 345-678" },
+  { code: "+598", iso: "UY", name: "Uruguay", minDigits: 8, maxDigits: 9, example: "99 123-456" },
 ];
 const findCountry = (code: string) => COUNTRIES.find((c) => c.code === code) ?? COUNTRIES[0];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -28,16 +32,8 @@ const NAME_RE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ\s.'-]+$/;
 const NAME_MIN = 2;
 const NAME_MAX = 20;
 
-type Form = {
-  firstName: string;
-  lastName: string;
-  email: string;
-  codigoPais: string;
-  telefono: string;
-  fechaNacimiento: string;
-  password: string;
-  confirm: string;
-};
+// Las claves coinciden con RegisterPayload
+type Form = RegisterPayload;
 
 function validate(form: Form) {
   const errs: Partial<Form> = {};
@@ -47,8 +43,8 @@ function validate(form: Form) {
     if (t.length < NAME_MIN || t.length > NAME_MAX) return `El ${label} debe tener entre ${NAME_MIN} y ${NAME_MAX} caracteres.`;
     if (!NAME_RE.test(t)) return `El ${label} solo puede contener letras.`;
   };
-  const nErr = nameErr(form.firstName, "nombre");
-  if (nErr) errs.firstName = nErr;
+  const nErr = nameErr(form.name, "nombre");
+  if (nErr) errs.name = nErr;
   const aErr = nameErr(form.lastName, "apellido");
   if (aErr) errs.lastName = aErr;
 
@@ -58,24 +54,24 @@ function validate(form: Form) {
   else if (email.length > EMAIL_MAX) errs.email = `El email no puede superar los ${EMAIL_MAX} caracteres.`;
   else if (!EMAIL_RE.test(email)) errs.email = "Ingresá un email válido (ej. usuario@mail.com).";
 
-  const tel = form.telefono.trim();
-  const country = findCountry(form.codigoPais);
+  const tel = form.phone.trim();
+  const country = findCountry(form.phoneCountryCode);
   const digits = tel.replace(/\D/g, "").length;
   const range = country.minDigits === country.maxDigits ? `${country.minDigits}` : `${country.minDigits} u ${country.maxDigits}`;
-  if (!tel) errs.telefono = "El teléfono es obligatorio.";
-  else if (tel.startsWith("+")) errs.telefono = "No incluyas el código de país: elegilo en la lista.";
-  else if (!PHONE_RE.test(tel)) errs.telefono = `Usá solo números, espacios o guiones (ej. ${country.example}).`;
+  if (!tel) errs.phone = "El teléfono es obligatorio.";
+  else if (tel.startsWith("+")) errs.phone = "No incluyas el código de país: elegilo en la lista.";
+  else if (!PHONE_RE.test(tel)) errs.phone = `Usá solo números, espacios o guiones (ej. ${country.example}).`;
   else if (digits < country.minDigits || digits > country.maxDigits)
-    errs.telefono = `Para ${country.name} ingresá ${range} dígitos, con código de área.`;
+    errs.phone = `Para ${country.name} ingresá ${range} dígitos, con código de área.`;
 
-  if (!form.fechaNacimiento) errs.fechaNacimiento = "La fecha de nacimiento es obligatoria.";
+  if (!form.birthDate) errs.birthDate = "La fecha de nacimiento es obligatoria.";
   else {
-    const [y, m, day] = form.fechaNacimiento.split("-").map(Number);
+    const [y, m, day] = form.birthDate.split("-").map(Number);
     const d = new Date(y, (m || 1) - 1, day || 1);
-    const valid = DATE_RE.test(form.fechaNacimiento) && d.getFullYear() === y && d.getMonth() === m - 1 && d.getDate() === day;
-    if (!valid) errs.fechaNacimiento = "Ingresá una fecha válida (AAAA-MM-DD).";
-    else if (y < 1900) errs.fechaNacimiento = "El año no puede ser anterior a 1900.";
-    else if (d > new Date()) errs.fechaNacimiento = "La fecha no puede ser futura.";
+    const valid = DATE_RE.test(form.birthDate) && d.getFullYear() === y && d.getMonth() === m - 1 && d.getDate() === day;
+    if (!valid) errs.birthDate = "Ingresá una fecha válida (AAAA-MM-DD).";
+    else if (y < 1900) errs.birthDate = "El año no puede ser anterior a 1900.";
+    else if (d > new Date()) errs.birthDate = "La fecha no puede ser futura.";
   }
 
   const pw = form.password;
@@ -84,15 +80,15 @@ function validate(form: Form) {
   else if (!/\d/.test(pw)) errs.password = "La contraseña debe incluir al menos un número.";
   else if (!/[^A-Za-z0-9\s]/.test(pw)) errs.password = "La contraseña debe incluir al menos un carácter especial (ej. ! @ # $ %).";
   else if (/\s/.test(pw)) errs.password = "La contraseña no puede contener espacios.";
-  if (!form.confirm) errs.confirm = "Confirmá tu contraseña.";
-  else if (form.confirm !== form.password) errs.confirm = "Las contraseñas no coinciden.";
+  if (!form.confirmPassword) errs.confirmPassword = "Confirmá tu contraseña.";
+  else if (form.confirmPassword !== form.password) errs.confirmPassword = "Las contraseñas no coinciden.";
   return errs;
 }
 
 export default function RegisterPage() {
   const router = useRouter();
   const { notify } = useToast();
-  const [form, setForm] = useState<Form>({ firstName: "", lastName: "", email: "", codigoPais: COUNTRIES[0].code, telefono: "", fechaNacimiento: "", password: "", confirm: "" });
+  const [form, setForm] = useState<Form>({ name: "", lastName: "", email: "", phoneCountryCode: COUNTRIES[0].code, phone: "", birthDate: "", password: "", confirmPassword: "" });
   const [touched, setTouched] = useState<Partial<Record<keyof Form, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState("");
@@ -107,7 +103,7 @@ export default function RegisterPage() {
     const { value } = e.target;
     setForm((f) => ({ ...f, [k]: value }));
     // El input de fecha emite años parciales (0002, 0019...) mientras se escribe
-    if (k !== "fechaNacimiento" || Number(value.split("-")[0]) >= 1000) touch(k);
+    if (k !== "birthDate" || Number(value.split("-")[0]) >= 1000) touch(k);
   };
 
   const field = (k: keyof Form) => ({
@@ -127,14 +123,16 @@ export default function RegisterPage() {
     setLoading(true);
     try {
       await authService.register({
-        firstName: form.firstName.trim(),
+        name: form.name.trim(),
         lastName: form.lastName.trim(),
         email: form.email.trim(),
-        telefono: `${form.codigoPais} ${form.telefono.trim()}`,
-        fechaNacimiento: form.fechaNacimiento,
+        phoneCountryCode: form.phoneCountryCode,
+        phone: form.phone.trim(),
+        birthDate: form.birthDate,
         password: form.password,
+        confirmPassword: form.confirmPassword,
       });
-      notify("¡Cuenta creada! Revisá tu correo y luego iniciá sesión.", "success");
+      notify("¡Cuenta creada! Ya podés iniciar sesión.", "success");
       router.push("/login");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Ocurrió un error inesperado.");
@@ -151,23 +149,23 @@ export default function RegisterPage() {
           </div>
         )}
         <div className="grid min-w-0 gap-3 sm:gap-4 md:grid-cols-2">
-          <FormField label="Nombre" maxLength={NAME_MAX} autoComplete="given-name" {...field("firstName")} />
+          <FormField label="Nombre" maxLength={NAME_MAX} autoComplete="given-name" {...field("name")} />
           <FormField label="Apellido" maxLength={NAME_MAX} autoComplete="family-name" {...field("lastName")} />
         </div>
         <FormField label="Email" type="email" maxLength={EMAIL_MAX} autoComplete="email" {...field("email")} />
         <div className="grid min-w-0 grid-cols-[7rem_minmax(0,1fr)] items-start gap-3 sm:gap-4">
-          <FormSelect label="Código país" name="codigoPais" autoComplete="tel-country-code" value={form.codigoPais} onChange={set("codigoPais")}>
+          <FormSelect label="Código país" name="phoneCountryCode" autoComplete="tel-country-code" value={form.phoneCountryCode} onChange={set("phoneCountryCode")}>
             {COUNTRIES.map((c) => (
               <option key={c.code} value={c.code} title={c.name}>
                 {c.code} {c.iso}
               </option>
             ))}
           </FormSelect>
-          <FormField label="Teléfono" type="tel" maxLength={PHONE_MAX} inputMode="tel" autoComplete="tel-national" placeholder={findCountry(form.codigoPais).example} {...field("telefono")} />
+          <FormField label="Teléfono" type="tel" maxLength={PHONE_MAX} inputMode="tel" autoComplete="tel-national" placeholder={findCountry(form.phoneCountryCode).example} {...field("phone")} />
         </div>
-        <FormField label="Fecha de nacimiento" type="date" autoComplete="bday" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} {...field("fechaNacimiento")} />
+        <FormField label="Fecha de nacimiento" type="date" autoComplete="bday" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} {...field("birthDate")} />
         <FormField label="Contraseña" type="password" maxLength={20} autoComplete="new-password" {...field("password")} />
-        <FormField label="Confirmar contraseña" type="password" maxLength={20} autoComplete="new-password" {...field("confirm")} />
+        <FormField label="Confirmar contraseña" type="password" maxLength={20} autoComplete="new-password" {...field("confirmPassword")} />
         <button type="submit" disabled={loading} className="w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-60">
           {loading ? "Creando cuenta..." : "Registrarme"}
         </button>
@@ -176,7 +174,7 @@ export default function RegisterPage() {
       <div className="my-3 flex items-center gap-3 text-xs text-slate-400">
         <span className="h-px flex-1 bg-slate-200" /> o <span className="h-px flex-1 bg-slate-200" />
       </div>
-      <GoogleButton disabled={loading} onClick={google} />
+      <GoogleButton disabled={loading} onCredential={google} onError={setFormError} />
 
       <p className="mt-3 text-center text-sm text-slate-500">
         ¿Ya tenés cuenta?{" "}
