@@ -1,19 +1,19 @@
-import { apiUrl, AUTH_MOCK } from "@/config/api";
+import { AUTH_MOCK } from "@/config/api";
 import { mockAccounts } from "@/data/mockData";
 import { apiRequest, BAD_RESPONSE } from "@/services/http";
 import type { AuthSession, RegisterPayload, UserRole } from "@/types";
 
-/** Ruta del front a la que el backend debe volver después de Google. */
-export const GOOGLE_CALLBACK_PATH = "/auth/callback";
-
-/** Rutas del backend. TODO(backend): `me`, `logout` y `register` son provisionales. */
+/** Rutas del backend (sin prefijo global). */
 const ENDPOINTS = {
   login: "/auth/login",
   register: "/auth/register",
   google: "/auth/google",
-  me: "/auth/me",
   logout: "/auth/logout",
+  me: "/users/me",
 };
+
+/** Roles del backend → roles que usa el front. */
+const ROLES: Record<string, UserRole> = { alumno: "student", administrador: "admin" };
 
 const delay = (ms = 700) => new Promise((r) => setTimeout(r, ms));
 
@@ -30,51 +30,67 @@ function toSession(acc: (typeof registered)[number]): AuthSession {
 
 type Json = Record<string, unknown>;
 const asObject = (v: unknown): Json => (typeof v === "object" && v !== null ? (v as Json) : {});
-const asText = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v) : "");
+const asText = (v: unknown) => (typeof v === "string" ? v : "");
+/** Campos que el backend devuelve en `null` (p. ej. cuentas creadas con Google). */
+const asNullableText = (v: unknown) => (typeof v === "string" ? v : null);
 
 /**
- * Adapta la respuesta del backend a `AuthSession`.
- * DTO PROVISIONAL (sin confirmar):
- *   { token?: string, user: { id, firstName, lastName, email, telefono, fechaNacimiento, fechaRegistro } }
- * Obligatorios: user.id, user.email y user.firstName. `token` puede faltar si se usa cookie.
- * TODO(backend): cuando se confirme el DTO, ajustar solo esta función.
+ * El login solo devuelve `{ access_token }`: el perfil y el rol se piden aparte
+ * a `GET /users/me` con ese token.
  */
-function toAuthSession(body: unknown, requireToken: boolean): AuthSession {
-  const data = asObject(body);
-  const user = asObject(data.user);
-  const role = user.role;
-  if (role !== "admin" && role !== "student") {
-  throw new Error(BAD_RESPONSE);
-  }
-  const token = asText(data.token);
-  const session: AuthSession = {
+async function sessionFromToken(body: unknown): Promise<AuthSession> {
+  const token = asText(asObject(body).access_token);
+  if (!token) throw new Error(BAD_RESPONSE);
+
+  const user = asObject(await apiRequest(ENDPOINTS.me, { token }));
+  const role = ROLES[asText(user.role)];
+  const id = asText(user.id);
+  const name = asText(user.name);
+  const email = asText(user.email);
+  if (!id || !name || !email || !role) throw new Error(BAD_RESPONSE);
+
+  return {
+    token,
     user: {
-      id: asText(user.id),
+      id,
       role,
-      firstName: asText(user.firstName),
-      lastName: asText(user.lastName),
-      email: asText(user.email),
-      telefono: asText(user.telefono),
-      fechaNacimiento: asText(user.fechaNacimiento),
-      fechaRegistro: asText(user.fechaRegistro),
+      name,
+      email,
+      lastName: asNullableText(user.lastName),
+      phoneCountryCode: asNullableText(user.phoneCountryCode),
+      phone: asNullableText(user.phone),
+      birthDate: asNullableText(user.birthDate),
     },
-    ...(token && { token }),
   };
-  const { id, email, firstName } = session.user;
-  if (!id || !email || !firstName || (requireToken && !token)) throw new Error(BAD_RESPONSE);
-  return session;
+}
+
+/** Vencimiento (`exp`) del JWT en milisegundos; `0` si no se puede leer. La firma la valida el backend. */
+function tokenExpiresAt(token: string): number {
+  try {
+    const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return Number(asObject(JSON.parse(atob(payload))).exp) * 1000 || 0;
+  } catch {
+    return 0;
+  }
 }
 
 export const authService = {
+  /** Descarta sesiones guardadas con un formato anterior o con el token vencido. */
+  isUsableSession(value: unknown): value is AuthSession {
+    const { token, user } = asObject(value);
+    const { id, name, role } = asObject(user);
+    if (typeof token !== "string" || !id || !name || (role !== "student" && role !== "admin")) return false;
+    return AUTH_MOCK ? token.startsWith("mock-token-") : tokenExpiresAt(token) > Date.now();
+  },
+
   async login(email: string, password: string): Promise<AuthSession> {
     if (!AUTH_MOCK) {
       const body = await apiRequest(ENDPOINTS.login, {
         method: "POST",
         body: { email, password },
-        messages: { 401: "Email o contraseña incorrectos.", 403: "Tu cuenta no tiene permiso para ingresar." },
+        messages: { 401: "Email o contraseña incorrectos." },
       });
-      // TODO(backend): pasar a `true` si la sesión es por token y no por cookie
-      return toAuthSession(body, false);
+      return sessionFromToken(body);
     }
     await delay();
     const acc = registered.find(
@@ -84,14 +100,13 @@ export const authService = {
     return toSession(acc);
   },
 
-  /** Crea la cuenta sin iniciar sesión. */
+  /** Crea la cuenta sin iniciar sesión (el backend no devuelve token al registrar). */
   async register(data: RegisterPayload): Promise<void> {
     if (!AUTH_MOCK) {
-      const { firstName, lastName, ...rest } = data;
-      // DTO PROVISIONAL. TODO(backend): confirmar nombres de campos; `id` y `fechaRegistro` los genera el backend
+      // `RegisterPayload` coincide campo a campo con `RegisterDto`
       await apiRequest(ENDPOINTS.register, {
         method: "POST",
-        body: { nombre: firstName, apellido: lastName, ...rest },
+        body: data,
         messages: { 409: "Ya existe una cuenta con ese email." },
       });
       return;
@@ -100,41 +115,35 @@ export const authService = {
     if (registered.some((a) => a.email.toLowerCase() === data.email.toLowerCase())) {
       throw new Error("Ya existe una cuenta con ese email.");
     }
-    const acc = {
-      ...data,
+    const { confirmPassword, ...account } = data;
+    void confirmPassword;
+    registered.push({
+      ...account,
       id: crypto.randomUUID(), // generado por el backend
-      role: "student" as const,
-      fechaRegistro: new Date().toISOString().slice(0, 10), // generado por el backend
-    };
-    registered.push(acc);
+      role: "student",
+    });
   },
 
-  /**
-   * OAuth: es una navegación completa del navegador, no un fetch. El backend redirige a Google
-   * y al terminar vuelve a `${FRONT}/auth/callback` (con `?error=...` si algo falla).
-   */
-  startGoogleLogin(): void {
-    // El mock salta Google y vuelve directo al callback
-    window.location.assign(AUTH_MOCK ? GOOGLE_CALLBACK_PATH : apiUrl(ENDPOINTS.google));
-  },
-
-  /**
-   * Se llama en la vuelta de Google. Planteo: el backend dejó una cookie httpOnly y acá se
-   * consulta la sesión. No se reciben tokens por la URL.
-   * TODO(backend): confirmar endpoint (`/auth/me` es provisional) y forma de la respuesta.
-   */
-  async completeGoogleLogin(): Promise<AuthSession> {
+  /** `idToken` es la credencial que entrega Google Identity Services en el navegador. */
+  async loginWithGoogle(idToken: string): Promise<AuthSession> {
     if (!AUTH_MOCK) {
-      const body = await apiRequest(ENDPOINTS.me, { messages: { 401: "No pudimos validar tu sesión de Google." } });
-      return toAuthSession(body, false);
+      const body = await apiRequest(ENDPOINTS.google, {
+        method: "POST",
+        body: { idToken },
+        messages: {
+          401: "No pudimos validar tu cuenta de Google.",
+          503: "El ingreso con Google todavía no está disponible.",
+        },
+      });
+      return sessionFromToken(body);
     }
     await delay(900);
     return toSession(registered[0]);
   },
 
-  /** Cierra la sesión en el servidor (borra la cookie). La sesión local se limpia siempre. */
+  /** Revoca la sesión en el servidor. La sesión local se limpia siempre. */
   async logout(token?: string): Promise<void> {
-    if (AUTH_MOCK) return;
+    if (AUTH_MOCK || !token) return;
     try {
       await apiRequest(ENDPOINTS.logout, { method: "POST", token, keepalive: true });
     } catch {

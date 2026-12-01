@@ -1,13 +1,85 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Script from "next/script";
+import { AUTH_MOCK, GOOGLE_CLIENT_ID } from "@/config/api";
+
+/** Parte de Google Identity Services que usa el front. */
+interface GoogleIdentity {
+  accounts: {
+    id: {
+      initialize(options: { client_id: string; callback: (response: { credential?: string }) => void }): void;
+      renderButton(parent: HTMLElement, options: Record<string, string | number>): void;
+    };
+  };
+}
+
+declare global {
+  interface Window {
+    google?: GoogleIdentity;
+  }
+}
+
 interface Props {
-  onClick: () => void;
+  /** Recibe el ID token que se envía a `POST /auth/google` */
+  onCredential: (idToken: string) => void;
+  onError: (message: string) => void;
   disabled?: boolean;
 }
 
-export default function GoogleButton({ onClick, disabled }: Props) {
+/**
+ * Con el backend real muestra el botón oficial de Google (la única forma de obtener el ID token).
+ * En modo mock, o sin ID de cliente configurado, muestra un botón propio.
+ */
+export default function GoogleButton({ onCredential, onError, disabled }: Props) {
+  const container = useRef<HTMLDivElement>(null);
+  const callback = useRef(onCredential);
+  const [ready, setReady] = useState(false);
+  const useGoogle = !AUTH_MOCK && GOOGLE_CLIENT_ID !== "";
+
+  // Google guarda el callback al inicializar: se lee siempre la versión actual
+  useEffect(() => {
+    callback.current = onCredential;
+  }, [onCredential]);
+
+  useEffect(() => {
+    const parent = container.current;
+    const google = window.google;
+    if (!ready || !parent || !google) return;
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: ({ credential }) => {
+        if (credential) callback.current(credential);
+      },
+    });
+    google.accounts.id.renderButton(parent, {
+      type: "standard",
+      theme: "outline",
+      size: "large",
+      text: "continue_with",
+      locale: "es",
+      // Google admite como máximo 400 px
+      width: Math.min(parent.offsetWidth, 400),
+    });
+  }, [ready]);
+
+  if (useGoogle) {
+    return (
+      <>
+        <Script
+          src="https://accounts.google.com/gsi/client"
+          onReady={() => setReady(true)}
+          onError={() => onError("No pudimos cargar el ingreso con Google.")}
+        />
+        <div ref={container} aria-disabled={disabled} className={`flex min-h-10 w-full justify-center ${disabled ? "pointer-events-none opacity-60" : ""}`} />
+      </>
+    );
+  }
+
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => (AUTH_MOCK ? onCredential("mock") : onError("El ingreso con Google todavía no está configurado."))}
       disabled={disabled}
       className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
     >

@@ -42,7 +42,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
                   <button onClick={() => setMenuOpen(true)} aria-label="Abrir menú" className="rounded-lg border border-slate-200 px-2.5 py-1.5 md:hidden">
                     ☰
                   </button>
-                  <h1 className="text-xl font-bold">¡Hola, {user.firstName}!</h1>
+                  <h1 className="text-xl font-bold">¡Hola, {user.name}!</h1>
                 </div>
               </header>
 

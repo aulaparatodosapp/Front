@@ -8,7 +8,7 @@ interface Options {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   /** Se envía como JSON */
   body?: unknown;
-  /** Solo si la sesión es por token; con cookie no hace falta */
+  /** JWT de la sesión; se envía como `Authorization: Bearer` */
   token?: string;
   /** Mensajes propios del endpoint según el código HTTP */
   messages?: Record<number, string>;
@@ -20,6 +20,43 @@ const DEFAULT_MESSAGES: Record<number, string> = {
   403: "No tenés permiso para realizar esta acción.",
   429: "Demasiados intentos. Esperá un momento y volvé a probar.",
 };
+
+/** Nombres visibles de los campos que valida el backend. */
+const FIELD_LABELS: Record<string, string> = {
+  name: "nombre",
+  lastName: "apellido",
+  email: "email",
+  phoneCountryCode: "código de país",
+  phone: "teléfono",
+  birthDate: "fecha de nacimiento",
+  password: "contraseña",
+  confirmPassword: "confirmación de contraseña",
+};
+
+/**
+ * Mensaje de un error de NestJS (`{ statusCode, message: string | string[] }`).
+ * Un texto lo escribe el backend en español. Una lista sale de la validación del DTO, con
+ * mensajes en inglés que empiezan con el nombre del campo: se resumen como campos a revisar.
+ */
+function backendMessage(text: string): string | undefined {
+  let message: unknown;
+  try {
+    message = JSON.parse(text)?.message;
+  } catch {
+    return undefined;
+  }
+  if (typeof message === "string") return message;
+  if (!Array.isArray(message)) return undefined;
+
+  const fields = new Set<string>();
+  for (const item of message) {
+    const first = String(item).split(" ")[0];
+    if (Object.hasOwn(FIELD_LABELS, first)) fields.add(FIELD_LABELS[first]);
+    // Validador propio del backend, ya redactado en español
+    else if (String(item).startsWith("El teléfono")) fields.add(FIELD_LABELS.phone);
+  }
+  return fields.size ? `Revisá estos datos: ${[...fields].join(", ")}.` : undefined;
+}
 
 /**
  * Devuelve el JSON de la respuesta (`null` si viene vacía).
@@ -38,8 +75,6 @@ export async function apiRequest(path: string, { method = "GET", body, token, me
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      // Envía y recibe cookies. TODO(backend): CORS con origen exacto y credentials
-      credentials: "include",
       signal: AbortSignal.timeout(TIMEOUT_MS),
       keepalive,
     });
@@ -51,7 +86,9 @@ export async function apiRequest(path: string, { method = "GET", body, token, me
 
   if (!res.ok) {
     const fallback = res.status >= 500 ? "El servidor tuvo un problema. Intentá más tarde." : "No pudimos completar la solicitud. Revisá los datos.";
-    throw new Error(messages?.[res.status] ?? DEFAULT_MESSAGES[res.status] ?? fallback);
+    // Solo en 400 y 409 el texto del backend está pensado para el usuario
+    const fromBackend = res.status === 400 || res.status === 409 ? backendMessage(text) : undefined;
+    throw new Error(messages?.[res.status] ?? fromBackend ?? DEFAULT_MESSAGES[res.status] ?? fallback);
   }
   if (!text) return null;
   try {

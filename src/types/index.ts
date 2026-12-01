@@ -1,25 +1,28 @@
 export type EnrollmentStatus = "Activa" | "En curso" | "Pendiente" | "Completada";
 export type UserRole = "admin" | "student";
 
+/** Mismos campos que `GET /users/me`. Los `null` aparecen en cuentas creadas con Google. */
 export interface User {
   id: string;
   role: UserRole;
-  firstName: string;
-  lastName: string;
+  name: string;
+  lastName: string | null;
   email: string;
-  telefono: string;
-  fechaNacimiento: string; // ISO yyyy-mm-dd
-  fechaRegistro: string; // ISO, generado al registrarse
+  phoneCountryCode: string | null;
+  phone: string | null; // número nacional, sin código de país
+  birthDate: string | null; // yyyy-mm-dd
 }
 
-/** Datos que envía el formulario de registro (sin id ni fechaRegistro: los genera el backend) */
+/** Cuerpo de `POST /auth/register` (`RegisterDto` del backend) */
 export interface RegisterPayload {
-  firstName: string;
+  name: string;
   lastName: string;
   email: string;
-  telefono: string;
-  fechaNacimiento: string;
+  phoneCountryCode: string;
+  phone: string;
+  birthDate: string; // yyyy-mm-dd
   password: string;
+  confirmPassword: string;
 }
 
 export interface Lesson {
@@ -82,5 +85,5 @@ export type { CreatePaymentResponse, Donation, DonationHistoryItem, Payment } fr
 
 export interface AuthSession {
   user: User;
-  token?: string; // ausente si el backend maneja la sesión con cookie httpOnly
+  token: string; // `access_token` del backend (JWT, 2 horas, sin refresh)
 }
