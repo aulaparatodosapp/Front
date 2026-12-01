@@ -2,38 +2,52 @@
 
 import { useState } from "react";
 import FormField from "@/components/auth/FormField";
-import { DONATION_CURRENCY, DONATION_SUGGESTED_AMOUNTS, formatMoney } from "@/config/donations";
+import { DONATION_CURRENCY, DONATION_MAX_AMOUNT, DONATION_MIN_AMOUNT, DONATION_SUGGESTED_AMOUNTS, formatMoney } from "@/config/donations";
+import type { CreateDonationPayload } from "@/types";
 
 // Dígitos con hasta 2 decimales; sin separadores de miles para que "1.000" no se lea como 1
 const AMOUNT_RE = /^\d+(?:[.,]\d{1,2})?$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Límites de `CreateDonationDto`
+const NAME_MAX = 150;
+const EMAIL_MAX = 254;
+const MESSAGE_MAX = 500;
 
 const parseAmount = (value: string) => Number(value.trim().replace(",", "."));
 
-function validate(value: string) {
+function validateAmount(value: string) {
   const v = value.trim();
   if (!v) return "El importe es obligatorio.";
-  if (v.startsWith("-")) return "El importe debe ser mayor a 0.";
+  if (v.startsWith("-")) return `El importe mínimo es ${formatMoney(DONATION_MIN_AMOUNT)}.`;
   if (!AMOUNT_RE.test(v)) return "Ingresá solo números, sin separador de miles y con hasta 2 decimales.";
   const n = parseAmount(v);
-  if (!Number.isFinite(n)) return "Ingresá un importe válido.";
-  if (n <= 0) return "El importe debe ser mayor a 0.";
+  if (n < DONATION_MIN_AMOUNT) return `El importe mínimo es ${formatMoney(DONATION_MIN_AMOUNT)}.`;
+  if (n > DONATION_MAX_AMOUNT) return `El importe máximo es ${formatMoney(DONATION_MAX_AMOUNT)}.`;
 }
+
+const validateEmail = (value: string) => (value.trim() && !EMAIL_RE.test(value.trim()) ? "Ingresá un email válido." : undefined);
 
 interface Props {
-  initialAmount?: string;
+  /** Datos del usuario para autocompletar; se pueden editar o borrar */
+  defaultName: string;
+  defaultEmail: string;
   loading: boolean;
-  onDonate: (amount: number) => void;
+  onDonate: (data: CreateDonationPayload) => void;
 }
 
-export default function DonationForm({ initialAmount = "", loading, onDonate }: Props) {
-  const [amount, setAmount] = useState(initialAmount);
+export default function DonationForm({ defaultName, defaultEmail, loading, onDonate }: Props) {
+  const [amount, setAmount] = useState("");
+  const [donorName, setDonorName] = useState(defaultName.slice(0, NAME_MAX));
+  const [donorEmail, setDonorEmail] = useState(defaultEmail);
+  const [message, setMessage] = useState("");
   const [touched, setTouched] = useState(false);
-  const error = validate(amount);
+  const amountError = validateAmount(amount);
+  const emailError = validateEmail(donorEmail);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (!error) onDonate(parseAmount(amount));
+    if (!amountError && !emailError) onDonate({ amount: parseAmount(amount), currency: DONATION_CURRENCY, donorName, donorEmail, message });
   };
 
   return (
@@ -71,7 +85,34 @@ export default function DonationForm({ initialAmount = "", loading, onDonate }: 
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           onBlur={() => amount && setTouched(true)}
-          error={touched ? error : undefined}
+          error={touched ? amountError : undefined}
+        />
+      </div>
+      <div className="grid min-w-0 gap-4 md:grid-cols-2">
+        <FormField label="Nombre (opcional)" name="donorName" autoComplete="name" maxLength={NAME_MAX} value={donorName} onChange={(e) => setDonorName(e.target.value)} />
+        <FormField
+          label="Email (opcional)"
+          name="donorEmail"
+          type="email"
+          autoComplete="email"
+          maxLength={EMAIL_MAX}
+          value={donorEmail}
+          onChange={(e) => setDonorEmail(e.target.value)}
+          error={touched ? emailError : undefined}
+        />
+      </div>
+      <div>
+        <label htmlFor="message" className="mb-0.5 block text-sm font-medium text-slate-700">
+          Mensaje (opcional)
+        </label>
+        <textarea
+          id="message"
+          name="message"
+          rows={3}
+          maxLength={MESSAGE_MAX}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          className="block w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:border-slate-600"
         />
       </div>
       <button
@@ -79,7 +120,7 @@ export default function DonationForm({ initialAmount = "", loading, onDonate }: 
         disabled={loading}
         className="cursor-pointer rounded-lg bg-slate-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {loading ? "Procesando..." : "Donar"}
+        {loading ? "Redirigiendo al pago..." : "Donar"}
       </button>
     </form>
   );

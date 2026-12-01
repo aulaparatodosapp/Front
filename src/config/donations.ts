@@ -1,24 +1,24 @@
-/**
- * Configuración de donaciones.
- * TODO: confirmar la moneda con backend/producto (el panel admin hoy muestra USD).
- */
-import type { Donation } from "@/types";
+/** Configuración de donaciones. La moneda de trabajo es USD. */
+import type { DonationStatus } from "@/types";
 
-export const DONATION_CURRENCY = "ARS";
-export const DONATION_SUGGESTED_AMOUNTS = [1000, 2500, 5000, 10000];
+export const DONATION_CURRENCY = "USD";
+export const DONATION_SUGGESTED_AMOUNTS = [5, 10, 25, 50];
+export const DONATION_MIN_AMOUNT = 1; // mínimo de `CreateDonationDto`
+export const DONATION_MAX_AMOUNT = 999_999.99; // máximo que admite Stripe en USD
 
 /** Texto visible de cada estado */
-export const DONATION_STATUS_LABELS: Record<Donation["status"], string> = {
+export const DONATION_STATUS_LABELS: Record<DonationStatus, string> = {
   pending: "Pendiente",
-  approved: "Aprobada",
+  succeeded: "Aprobada",
   failed: "Fallida",
-  cancelled: "Cancelada",
+  canceled: "Cancelada",
+  refunded: "Reembolsada",
 };
 
-export const formatMoney = (amount: number, currency: string = DONATION_CURRENCY) =>
-  amount.toLocaleString("es-AR", {
-    style: "currency",
-    currency,
-    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
+export function formatMoney(amount: number, currency: string = DONATION_CURRENCY) {
+  const code = currency.toUpperCase();
+  const options = { minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2 };
+  // El backend acepta códigos de 3 a 10 caracteres; `Intl` falla si no son de 3 letras
+  if (!/^[A-Z]{3}$/.test(code)) return `${amount.toLocaleString("es-AR", options)} ${code}`;
+  return amount.toLocaleString("es-AR", { style: "currency", currency: code, ...options });
+}

@@ -1,58 +1,79 @@
-import { DONATION_CURRENCY } from "@/config/donations";
-import { mockDonations } from "@/data/mockData";
-import type { CreatePaymentResponse, Donation, DonationHistoryItem, Payment } from "@/types";
+import { apiRequest, BAD_RESPONSE } from "@/services/http";
+import { DONATION_STATUS_LABELS } from "@/config/donations";
+import type { CheckoutSessionResponse, CreateDonationPayload, Donation, DonationStatus, PaginatedDonationsResponse } from "@/types";
 
-const delay = (ms = 600) => new Promise((r) => setTimeout(r, ms));
+type Json = Record<string, unknown>;
+const asObject = (v: unknown): Json => (typeof v === "object" && v !== null ? (v as Json) : {});
+const asText = (v: unknown) => (typeof v === "string" ? v : "");
+const asNullableText = (v: unknown) => (typeof v === "string" ? v : null);
 
-// Estado mock en memoria: se pierde al recargar la página
-const donations: Donation[] = structuredClone(Object.values(mockDonations).flat());
-const payments: Payment[] = [];
-
-/** Estado del pago que corresponde a cada resultado simulado */
-const PAYMENT_STATUS = { approved: "succeeded", failed: "failed", cancelled: "canceled" } as const;
+/** Adapta la entidad `Donation` del backend. */
+function toDonation(body: unknown): Donation {
+  const d = asObject(body);
+  const id = asText(d.id);
+  const status = asText(d.status).toLowerCase();
+  // La columna `decimal` de PostgreSQL llega como texto ("10.00")
+  const amount = Number(d.amount);
+  if (!id || !Number.isFinite(amount) || !Object.hasOwn(DONATION_STATUS_LABELS, status)) throw new Error(BAD_RESPONSE);
+  return {
+    id,
+    amount,
+    status: status as DonationStatus,
+    currency: asText(d.currency),
+    createdAt: asText(d.createdAt),
+    stripeSessionId: asNullableText(d.stripeSessionId),
+    userId: asNullableText(d.userId),
+    donorName: asNullableText(d.donorName),
+    donorEmail: asNullableText(d.donorEmail),
+    message: asNullableText(d.message),
+    receiptUrl: asNullableText(d.receiptUrl),
+    donatedAt: asNullableText(d.donatedAt),
+  };
+}
 
 export const donationService = {
-  /** Historial del alumno, de la donación más reciente a la más antigua. */
-  async getHistory(userId: string): Promise<DonationHistoryItem[]> {
-    await delay();
-    // TODO(backend): GET del historial del alumno
-    return donations
-      .filter((d) => d.userId === userId)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map(({ id, amount, currency, status, createdAt }) => ({ id, amount, currency, status, createdAt }));
+  /** Crea la sesión de Stripe Checkout. Los textos opcionales vacíos no se envían. */
+  async createCheckout(token: string, { amount, currency, ...optional }: CreateDonationPayload): Promise<CheckoutSessionResponse> {
+    const filled = Object.entries(optional)
+      .map(([key, value]) => [key, value?.trim()])
+      .filter(([, value]) => value);
+    const body = asObject(
+      await apiRequest("/donations/checkout", {
+        method: "POST",
+        token,
+        body: { amount, ...(currency && { currency: currency.toLowerCase() }), ...Object.fromEntries(filled) },
+        messages: { 500: "No pudimos iniciar el pago. Intentá más tarde." },
+      }),
+    );
+    const donationId = asText(body.donationId);
+    const sessionId = asText(body.sessionId);
+    if (!donationId || !sessionId) throw new Error(BAD_RESPONSE);
+    return { donationId, sessionId, checkoutUrl: asNullableText(body.checkoutUrl) };
   },
 
-  async createCheckout(userId: string, amount: number): Promise<CreatePaymentResponse> {
-    await delay(800);
-    // TODO(backend): POST `${API_URL}/payments/checkout` → { paymentId, sessionId, checkoutUrl } (Stripe Checkout)
-    if (!Number.isFinite(amount) || amount <= 0) throw new Error("El importe debe ser mayor a 0.");
-    const key = `${Date.now()}`;
-    const createdAt = new Date().toISOString();
-    const paymentId = `pay_mock_${key}`;
-    // El checkout real devuelve una URL de Stripe; el mock vuelve directo a la vista de donaciones
-    const checkoutUrl = `/dashboard/donaciones?paymentId=${paymentId}`;
-    const donationId = `don_mock_${key}`;
-    donations.push({ id: donationId, userId, amount, currency: DONATION_CURRENCY, status: "pending", createdAt });
-    payments.push({ id: paymentId, donationId, provider: "stripe", status: "pending", checkoutUrl, createdAt });
-    return { paymentId, sessionId: `cs_mock_${key}`, checkoutUrl };
+  /** Donaciones del usuario autenticado, de la más reciente a la más antigua. */
+  async getHistory(token: string, { status, page = 1, limit = 10 }: { status?: DonationStatus; page?: number; limit?: number } = {}): Promise<PaginatedDonationsResponse> {
+    const query = new URLSearchParams({ page: String(page), limit: String(limit), ...(status && { status }) });
+    const body = asObject(await apiRequest(`/donations/me?${query}`, { token }));
+    const meta = asObject(body.meta);
+    if (!Array.isArray(body.data)) throw new Error(BAD_RESPONSE);
+    return {
+      data: body.data.map(toDonation),
+      meta: {
+        total: Number(meta.total) || 0,
+        page: Number(meta.page) || page,
+        limit: Number(meta.limit) || limit,
+        totalPages: Number(meta.totalPages) || 0,
+      },
+    };
   },
 
-  /** El estado sale siempre de acá, nunca de la URL de retorno. */
-  async getPaymentResult(userId: string, paymentId: string): Promise<{ payment: Payment; donation: Donation } | null> {
-    await delay();
-    // TODO(backend): consultar el estado confirmado por el webhook de Stripe
-    const payment = payments.find((p) => p.id === paymentId);
-    const donation = donations.find((d) => d.id === payment?.donationId && d.userId === userId);
-    return payment && donation ? structuredClone({ payment, donation }) : null;
-  },
-
-  /** SOLO MOCK: simula la confirmación que el backend recibiría de Stripe. Borrar al integrar. */
-  async simulateConfirmation(paymentId: string, status: keyof typeof PAYMENT_STATUS): Promise<void> {
-    await delay(500);
-    const payment = payments.find((p) => p.id === paymentId);
-    const donation = donations.find((d) => d.id === payment?.donationId);
-    if (!payment || !donation || payment.status !== "pending") return;
-    payment.status = PAYMENT_STATUS[status];
-    donation.status = status;
+  /** El estado sale siempre del backend (lo actualiza el webhook de Stripe), nunca de la URL. */
+  async getBySessionId(token: string, sessionId: string): Promise<Donation> {
+    const body = await apiRequest(`/donations/session/${encodeURIComponent(sessionId)}`, {
+      token,
+      messages: { 404: "No encontramos esa donación." },
+    });
+    return toDonation(body);
   },
 };
