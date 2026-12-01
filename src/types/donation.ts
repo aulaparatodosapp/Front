@@ -1,38 +1,47 @@
-/**
- * Interfaces provisionales del frontend: no implican que el backend responda con estos campos.
- * TODO(backend): coordinar en particular `donationId` y `provider`.
- */
+/** Contratos del módulo `donations` del backend. */
 
+/** `DonationStatus` del backend */
+export type DonationStatus = "pending" | "succeeded" | "failed" | "canceled" | "refunded";
+
+/** Entidad `Donation` tal como la usa el front (`amount` ya convertido a número). */
 export interface Donation {
   id: string;
-  userId: string;
+  stripeSessionId: string | null;
+  userId: string | null;
+  donorName: string | null;
+  donorEmail: string | null;
   amount: number;
-  currency: string;
-  status: "pending" | "approved" | "failed" | "cancelled";
+  currency: string; // código en minúsculas, p. ej. "usd"
+  status: DonationStatus;
+  message: string | null;
+  receiptUrl: string | null;
+  donatedAt: string | null;
   createdAt: string;
 }
 
-export interface Payment {
-  id: string;
+/** Cuerpo de `POST /donations/checkout` (`CreateDonationDto`). `userId` lo pone el backend. */
+export interface CreateDonationPayload {
+  amount: number;
+  currency?: string;
+  donorName?: string;
+  donorEmail?: string;
+  message?: string;
+}
+
+/** Respuesta de `POST /donations/checkout` */
+export interface CheckoutSessionResponse {
   donationId: string;
-  provider: "stripe";
-  status: "pending" | "succeeded" | "failed" | "canceled" | "refunded";
-  checkoutUrl?: string;
-  createdAt: string;
-}
-
-/** Respuesta prevista de POST /payments/checkout */
-export interface CreatePaymentResponse {
-  paymentId: string;
   sessionId: string;
   checkoutUrl: string | null;
 }
 
-/** Datos de cada fila de "Mis donaciones" */
-export interface DonationHistoryItem {
-  id: string;
-  amount: number;
-  currency: string;
-  status: Donation["status"];
-  createdAt: string;
+/** Respuesta de `GET /donations/me` */
+export interface PaginatedDonationsResponse {
+  data: Donation[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
 }

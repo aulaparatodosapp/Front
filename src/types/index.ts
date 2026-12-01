@@ -81,7 +81,7 @@ export interface Enrollment {
   enrolledAt: string; // ISO
 }
 
-export type { CreatePaymentResponse, Donation, DonationHistoryItem, Payment } from "./donation";
+export type { CheckoutSessionResponse, CreateDonationPayload, Donation, DonationStatus, PaginatedDonationsResponse } from "./donation";
 
 export interface AuthSession {
   user: User;

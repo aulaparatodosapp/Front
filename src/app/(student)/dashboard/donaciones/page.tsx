@@ -1,50 +1,38 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { donationService } from "@/services/donations/donationService";
-import type { Donation, DonationHistoryItem } from "@/types";
+import type { CreateDonationPayload, PaginatedDonationsResponse } from "@/types";
 import DonationForm from "@/components/student/DonationForm";
 import DonationHistory from "@/components/student/DonationHistory";
-import DonationResult from "@/components/student/DonationResult";
 
-const PATH = "/dashboard/donaciones";
-const loadingText = <p className="text-slate-500">Cargando tus datos...</p>;
+const secondary =
+  "cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60";
 
-type Data = { paymentId: string | null; history: DonationHistoryItem[]; donation: Donation | null };
-
-function Donations() {
-  const { user } = useAuth();
+export default function DonationsPage() {
+  const { user, token } = useAuth();
   const { notify } = useToast();
-  const router = useRouter();
-  // Del retorno del checkout solo se usa el id: el estado se consulta al servicio
-  const paymentId = useSearchParams().get("paymentId");
-  const [data, setData] = useState<Data | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
+  const [history, setHistory] = useState<PaginatedDonationsResponse | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [busy, setBusy] = useState(true);
   const [creating, setCreating] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [retryAmount, setRetryAmount] = useState("");
 
-  const userId = user?.id;
   useEffect(() => {
-    if (!userId) return;
+    if (!token) return;
     let cancelled = false;
-    Promise.all([
-      donationService.getHistory(userId),
-      paymentId ? donationService.getPaymentResult(userId, paymentId) : null,
-    ])
-      .then(([history, result]) => {
+    donationService
+      .getHistory(token, { page })
+      .then((result) => {
         if (cancelled) return;
-        setData({ paymentId, history, donation: result?.donation ?? null });
-        setLoadFailed(false);
+        setHistory(result);
+        setLoadError("");
       })
-      .catch(() => {
-        if (cancelled) return;
-        setLoadFailed(true);
-        notify("No se pudieron cargar tus datos.", "error");
+      .catch((e) => {
+        if (!cancelled) setLoadError(e instanceof Error ? e.message : "No se pudo cargar el historial.");
       })
       .finally(() => {
         if (!cancelled) setBusy(false);
@@ -52,22 +40,37 @@ function Donations() {
     return () => {
       cancelled = true;
     };
-  }, [userId, paymentId, version, notify]);
+  }, [token, page, version]);
 
-  if (!userId) return null;
+  // Al volver desde Stripe con "atrás", el navegador puede restaurar la página aún en carga
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      setCreating(false);
+      setVersion((v) => v + 1);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
 
-  const donate = async (amount: number) => {
+  if (!user || !token) return null;
+
+  const donate = async (data: CreateDonationPayload) => {
     setCreating(true);
     try {
-      const { checkoutUrl } = await donationService.createCheckout(userId, amount);
+      const { checkoutUrl } = await donationService.createCheckout(token, data);
       if (!checkoutUrl) throw new Error("No se pudo obtener el enlace de pago.");
-      // TODO(backend): con Stripe real, window.location.assign(checkoutUrl)
-      router.push(checkoutUrl);
+      // Sale del front hacia Stripe Checkout: queda "cargando" hasta que navegue
+      window.location.assign(checkoutUrl);
     } catch (err) {
       notify(err instanceof Error ? err.message : "No se pudo iniciar la donación.", "error");
-    } finally {
       setCreating(false);
     }
+  };
+
+  const goTo = (next: number) => {
+    setBusy(true);
+    setPage(next);
   };
 
   const refresh = () => {
@@ -75,70 +78,38 @@ function Donations() {
     setVersion((v) => v + 1);
   };
 
-  const simulate = async (status: Exclude<Donation["status"], "pending">) => {
-    if (!paymentId) return;
-    setBusy(true);
-    await donationService.simulateConfirmation(paymentId, status);
-    setVersion((v) => v + 1);
-  };
-
-  const backToForm = (amount = "") => {
-    setRetryAmount(amount);
-    router.replace(PATH);
-  };
-
-  const renderTop = () => {
-    if (!paymentId) return <DonationForm initialAmount={retryAmount} loading={creating} onDonate={donate} />;
-    if (data?.paymentId !== paymentId) return loadFailed ? null : loadingText;
-    const { donation } = data;
-    if (!donation) {
-      return (
-        <div role="alert" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <p className="text-sm text-slate-600">No encontramos ese pago.</p>
-          <button
-            type="button"
-            onClick={() => backToForm()}
-            className="cursor-pointer rounded-lg bg-slate-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
-          >
-            Volver al formulario
-          </button>
-        </div>
-      );
-    }
-    return (
-      <DonationResult
-        donation={donation}
-        busy={busy}
-        onRefresh={refresh}
-        onSimulate={simulate}
-        onRetry={() => backToForm(String(donation.amount))}
-        onNew={() => backToForm()}
-      />
-    );
-  };
+  const totalPages = history?.meta.totalPages ?? 0;
 
   return (
     <>
-      {renderTop()}
+      <DonationForm defaultName={[user.name, user.lastName].filter(Boolean).join(" ")} defaultEmail={user.email} loading={creating} onDonate={donate} />
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">Mis donaciones</h2>
-        {data ? (
-          <DonationHistory donations={data.history} />
-        ) : loadFailed ? (
-          <p role="alert" className="text-sm text-red-600">No se pudo cargar el historial.</p>
-        ) : (
-          loadingText
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">Mis donaciones</h2>
+          <button type="button" onClick={refresh} disabled={busy} className={secondary}>
+            {busy ? "Actualizando..." : "Actualizar"}
+          </button>
+        </div>
+        {loadError && (
+          <p role="alert" className="text-sm text-red-600">
+            {loadError}
+          </p>
+        )}
+        {history ? <DonationHistory donations={history.data} /> : !loadError && <p className="text-slate-500">Cargando tus datos...</p>}
+        {totalPages > 1 && (
+          <nav aria-label="Páginas del historial" className="flex items-center justify-center gap-3 text-sm text-slate-600">
+            <button type="button" onClick={() => goTo(page - 1)} disabled={busy || page <= 1} className={secondary}>
+              Anterior
+            </button>
+            <span>
+              Página {page} de {totalPages}
+            </span>
+            <button type="button" onClick={() => goTo(page + 1)} disabled={busy || page >= totalPages} className={secondary}>
+              Siguiente
+            </button>
+          </nav>
         )}
       </section>
     </>
-  );
-}
-
-export default function DonationsPage() {
-  // useSearchParams requiere un límite de Suspense para el prerender
-  return (
-    <Suspense fallback={loadingText}>
-      <Donations />
-    </Suspense>
   );
 }
