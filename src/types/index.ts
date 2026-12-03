@@ -33,26 +33,28 @@ export interface Lesson {
 }
 
 export interface CourseClass {
-  id: number;
+  id: string;
   title: string;
-  videoUrl?: string;
-  content?: string;
+  description?: string | null;
+  videoUrl?: string | null;
+  content?: string | null;
+  orden: number;
+  esPremium: boolean;
+  contentAvailable?: boolean;
 }
 
-export type ModuleType = "obligatorio" | "adicional";
-
 export interface CourseModule {
-  id: number;
-  courseId: number;
+  id: string;
+  courseId: string;
   title: string;
-  type: ModuleType;
+  orden: number;
   classes: CourseClass[];
 }
 
 export type CourseLevel = "Básico" | "Intermedio" | "Avanzado";
 
 export interface Course {
-  id: number;
+  id: string;
 
   // Información del curso
   nombre: string;
@@ -61,9 +63,13 @@ export interface Course {
   imagen: string;
 
   // Datos administrativos
-  categoryId?: number;
+  categoryId?: string;
   teacherId?: number;
   isActive?: boolean;
+  duracionHoras?: number;
+  modalidad?: "virtual" | "presencial" | "hibrida";
+  cuposDisponibles?: number;
+  categoryName?: string;
 
   // Contenido del curso
   modules?: CourseModule[];
@@ -75,7 +81,7 @@ export interface Course {
 
 export interface Enrollment {
   id: string;
-  courseId: number;
+  courseId: string;
   status: EnrollmentStatus;
   progress: number; // 0-100
   enrolledAt: string; // ISO

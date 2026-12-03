@@ -1,4 +1,7 @@
 "use client";
+import { useEffect, useState } from "react";
+import { courseService } from "@/services/courses/courseService";
+import type { CourseModule } from "@/types";
 import { useParams, notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -15,11 +18,25 @@ const estilosNivel: Record<CourseLevel, string> = {
 
 export default function DetalleCursoPage() {
   const params = useParams<{ id: string }>();
-  const { courses } = useCourses();
+  const { courses, loading, error } = useCourses();
+  const [content, setContent] = useState<{ id: string; modules: CourseModule[]; error: string } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    courseService.content(params.id).then(modules => {
+      if (!cancelled) setContent({ id: params.id, modules, error: "" });
+    }).catch((error: unknown) => {
+      if (!cancelled) setContent({ id: params.id, modules: [], error: error instanceof Error ? error.message : "No se pudo cargar el contenido." });
+    });
+    return () => { cancelled = true; };
+  }, [params.id]);
+  const currentContent = content?.id === params.id ? content : null;
 
   const curso = courses.find(
-    (item) => item.id === Number(params.id)
+    (item) => item.id === params.id
   );
+
+  if (loading) return <main className="p-6" role="status">Cargando curso...</main>;
+  if (error) return <main className="p-6 text-red-600" role="alert">{error}</main>;
 
   if (!curso || curso.isActive !== true) {
     notFound();
@@ -98,7 +115,9 @@ export default function DetalleCursoPage() {
             </h2>
 
             <div className="space-y-4">
-              {curso.modules?.map((modulo, index) => (
+              {!currentContent && <p role="status">Cargando contenido...</p>}
+              {currentContent?.error && <p role="alert" className="text-red-600">{currentContent.error}</p>}
+              {currentContent?.modules.map((modulo, index) => (
                 <div
                   key={modulo.id}
                   className="rounded-lg border border-slate-200 bg-slate-50 p-5"
@@ -110,7 +129,7 @@ export default function DetalleCursoPage() {
 
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        Módulo {index + 1} · {modulo.type}
+                        Módulo {modulo.orden}
                       </p>
 
                       <h3 className="font-semibold text-slate-900">
@@ -154,7 +173,7 @@ export default function DetalleCursoPage() {
         <aside>
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md">
             {/* FOTOGRAFÍA */}
-            <Image
+            <Image unoptimized
               src={curso.imagen}
               alt={curso.nombre}
               width={600}

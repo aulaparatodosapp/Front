@@ -1,53 +1,34 @@
 "use client";
 import { useState } from "react";
-import { teachers } from "@/data/teachers/teachers";
-import { categoriesMock } from "../mocks/categoriesMock";
+
+import { useToast } from "@/context/ToastContext";
+import type { CoursePayload } from "@/types/catalog";
 import CourseModal from "@/components/admin/CourseModal";
 import type { Course } from "@/types";
 import Link from "next/link";
 import { useCourses } from "@/context/CourseContext";
 
 const Courses = () => {
-  const { courses, setCourses } = useCourses();
+  const { courses, categories, loading, error, saveCourse, toggleCourse } = useCourses();
+  const { notify } = useToast();
+  const [pendingId, setPendingId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
 
-  const handleSaveCourse = (newCourse: Course) => {
-    setCourses((prevCourses) => {
-      const courseExists = prevCourses.some(
-        (course) => course.id === newCourse.id
-      );
 
-      if (courseExists) {
-        return prevCourses.map((course) =>
-          course.id === newCourse.id ? newCourse : course
-        );
-      }
-
-      return [...prevCourses, newCourse];
-    });
+  const handleSaveCourse = async (id: string | undefined, payload: CoursePayload) => {
+    await saveCourse(id, payload);
+    notify("Curso guardado correctamente.", "success");
   };
-
-    const handleToggleCourse = (id: number) => {
-         const curso = courses.find((curso) => curso.id === id);
-
-            if (!curso) return;
-
-            const confirmToggle = window.confirm(
-              curso.isActive
-                ? "¿Estás seguro de que querés deshabilitar este curso?"
-                : "¿Querés volver a habilitar este curso?"
-            );
-
-            if (!confirmToggle) return;
-    
-        setCourses((prevCourses) =>
-          prevCourses.map((curso) =>
-            curso.id === id
-              ? { ...curso, isActive: !curso.isActive }
-              : curso
-          ));
-      };
+  const handleToggleCourse = async (id: string) => {
+    const course = courses.find(item => item.id === id);
+    if (!course || pendingId) return;
+    if (!window.confirm(course.isActive ? "¿Estás seguro de que querés deshabilitar este curso?" : "¿Querés volver a habilitar este curso?")) return;
+    setPendingId(id);
+    try { await toggleCourse(course); }
+    catch (error) { notify(error instanceof Error ? error.message : "No se pudo cambiar el estado.", "error"); }
+    finally { setPendingId(null); }
+  };
 
   return (
     <main className="min-h-screen bg-slate-100 p-6">
@@ -63,6 +44,7 @@ const Courses = () => {
         </div>
 
         <button
+          disabled={loading || !!error || categories.length === 0}
           onClick={() => {setSelectedCourse(null); setIsModalOpen(true)}}
           className="rounded-md bg-slate-900 px-2 py-2 text-sm font-semibold text-white cursor-pointer shadow-md transition hover:bg-slate-700"
         >
@@ -79,6 +61,8 @@ const Courses = () => {
       )}
 
       <section className="mt-6">
+        {loading && <p role="status">Cargando cursos...</p>}
+        {error && <p role="alert" className="text-red-600">{error}</p>}
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {courses.map((curso) => (
             <div
@@ -93,15 +77,11 @@ const Courses = () => {
               </p>
 
               <p className="mt-2 text-sm text-slate-600">
-                Categoría: {categoriesMock.find((cat) => cat.id === curso.categoryId)?.name}
+                Categoría: {categories.find((cat) => cat.id === curso.categoryId)?.nombre ?? curso.categoryName}
               </p>
 
               <p className="mt-2 text-sm text-slate-600">
                 Nivel: {curso.nivel}
-              </p>
-
-              <p className="mt-2 text-sm text-slate-600">
-                Profesor: {teachers.find((profe) => profe.id === curso.teacherId)?.name}
               </p>
 
               <img
@@ -121,7 +101,8 @@ const Courses = () => {
               </button>
 
               <button
-                onClick={() => handleToggleCourse(curso.id)}
+                disabled={pendingId !== null}
+                onClick={() => void handleToggleCourse(curso.id)}
                 className={`${curso.isActive
                       ? "bg-red-600 hover:bg-red-700"
                       : "bg-green-600 hover:bg-green-700"

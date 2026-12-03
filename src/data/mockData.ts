@@ -22,15 +22,15 @@ export const mockAccounts: MockAccount[] = [
 
 /** Cursos tal como los devolverá el backend. */
 export const mockCourses: Course[] = [
-  { id: 1, nombre: "Introducción a la informática", nivel: "Básico", descripcion: "Aprende los fundamentos de la informática y el uso básico de una computadora.", imagen: "/images/courses/informatica.jpg" },
-  { id: 2, nombre: "Herramientas de oficina", nivel: "Básico", descripcion: "Conoce las herramientas esenciales para crear documentos, hojas de cálculo y presentaciones.", imagen: "/images/courses/ofimatica.jpg" },
-  { id: 3, nombre: "Internet y seguridad digital", nivel: "Básico", descripcion: "Aprende a navegar por internet y proteger tu información personal.", imagen: "/images/courses/seguridad-digital.jpg" },
-  { id: 4, nombre: "Herramientas digitales", nivel: "Intermedio", descripcion: "Desarrolla habilidades para utilizar herramientas digitales en tus actividades diarias.", imagen: "/images/courses/herramientas-digitales.jpg" },
-  { id: 5, nombre: "Diseño digital", nivel: "Intermedio", descripcion: "Descubre los principios del diseño y crea tus primeros proyectos visuales.", imagen: "/images/courses/diseño-digital.jpg" },
-  { id: 6, nombre: "Introducción a la programación", nivel: "Intermedio", descripcion: "Conoce los conceptos fundamentales de la programación y la lógica computacional.", imagen: "/images/courses/programación.jpg" },
-  { id: 7, nombre: "Desarrollo web", nivel: "Avanzado", descripcion: "Aprende a construir sitios web utilizando tecnologías modernas.", imagen: "/images/courses/desarrollo-web.jpg" },
-  { id: 8, nombre: "Análisis de datos", nivel: "Avanzado", descripcion: "Aprende a organizar, interpretar y visualizar información para tomar decisiones.", imagen: "/images/courses/análisis-de-datos.jpg" },
-  { id: 9, nombre: "Desarrollo de proyectos digitales", nivel: "Avanzado", descripcion: "Planifica y desarrolla proyectos digitales aplicando tus conocimientos.", imagen: "/images/courses/proyectos-digitales.jpg" },
+  { id: "1", nombre: "Introducción a la informática", nivel: "Básico", descripcion: "Aprende los fundamentos de la informática y el uso básico de una computadora.", imagen: "/images/courses/informatica.jpg" },
+  { id: "2", nombre: "Herramientas de oficina", nivel: "Básico", descripcion: "Conoce las herramientas esenciales para crear documentos, hojas de cálculo y presentaciones.", imagen: "/images/courses/ofimatica.jpg" },
+  { id: "3", nombre: "Internet y seguridad digital", nivel: "Básico", descripcion: "Aprende a navegar por internet y proteger tu información personal.", imagen: "/images/courses/seguridad-digital.jpg" },
+  { id: "4", nombre: "Herramientas digitales", nivel: "Intermedio", descripcion: "Desarrolla habilidades para utilizar herramientas digitales en tus actividades diarias.", imagen: "/images/courses/herramientas-digitales.jpg" },
+  { id: "5", nombre: "Diseño digital", nivel: "Intermedio", descripcion: "Descubre los principios del diseño y crea tus primeros proyectos visuales.", imagen: "/images/courses/diseño-digital.jpg" },
+  { id: "6", nombre: "Introducción a la programación", nivel: "Intermedio", descripcion: "Conoce los conceptos fundamentales de la programación y la lógica computacional.", imagen: "/images/courses/programación.jpg" },
+  { id: "7", nombre: "Desarrollo web", nivel: "Avanzado", descripcion: "Aprende a construir sitios web utilizando tecnologías modernas.", imagen: "/images/courses/desarrollo-web.jpg" },
+  { id: "8", nombre: "Análisis de datos", nivel: "Avanzado", descripcion: "Aprende a organizar, interpretar y visualizar información para tomar decisiones.", imagen: "/images/courses/análisis-de-datos.jpg" },
+  { id: "9", nombre: "Desarrollo de proyectos digitales", nivel: "Avanzado", descripcion: "Planifica y desarrolla proyectos digitales aplicando tus conocimientos.", imagen: "/images/courses/proyectos-digitales.jpg" },
 ];
 
 const L = (id: string, title: string, duration: string, description: string): Lesson => ({ id, title, duration, description });
@@ -39,7 +39,7 @@ const L = (id: string, title: string, duration: string, description: string): Le
  * Datos mock EXTRA (cupos y clases) que el backend todavía no entrega.
  * Se combinan con `mockCourses` por `id` en studentService.
  */
-export const mockCourseExtras: Record<number, { availableSlots: number; lessons: Lesson[] }> = {
+export const mockCourseExtras: Record<string, { availableSlots: number; lessons: Lesson[] }> = {
   1: { availableSlots: 4, lessons: [L("1-1", "Partes de la computadora", "20 min", "Hardware y periféricos básicos."), L("1-2", "Sistema operativo y archivos", "30 min", "Carpetas, archivos y escritorio."), L("1-3", "Taller de práctica guiada", "45 min", "Ejercicios con acompañamiento del docente.")] },
   2: { availableSlots: 12, lessons: [L("2-1", "Procesador de textos", "30 min", "Crear y dar formato a documentos."), L("2-2", "Hojas de cálculo", "35 min", "Fórmulas y tablas básicas."), L("2-3", "Presentaciones efectivas", "40 min", "Diseño de diapositivas con devolución personalizada.")] },
   3: { availableSlots: 1, lessons: [L("3-1", "Navegar de forma segura", "25 min", "Buscadores, sitios confiables y estafas."), L("3-2", "Contraseñas y privacidad", "30 min", "Gestión de claves y datos personales."), L("3-3", "Clase en vivo: casos reales", "60 min", "Análisis de casos con el docente.")] },
@@ -54,12 +54,12 @@ export const mockCourseExtras: Record<number, { availableSlots: number; lessons:
 /** Inscripciones iniciales por usuario */
 export const mockEnrollments: Record<string, Enrollment[]> = {
   u1: [
-    { id: "e1", courseId: 1, status: "En curso", progress: 45, enrolledAt: "2026-09-10" },
-    { id: "e2", courseId: 2, status: "Pendiente", progress: 0, enrolledAt: "2026-11-02" },
+    { id: "e1", courseId: "1", status: "En curso", progress: 45, enrolledAt: "2026-09-10" },
+    { id: "e2", courseId: "2", status: "Pendiente", progress: 0, enrolledAt: "2026-11-02" },
   ],
   u2: [
-    { id: "e3", courseId: 1, status: "Completada", progress: 100, enrolledAt: "2026-06-01" },
-    { id: "e4", courseId: 3, status: "En curso", progress: 70, enrolledAt: "2026-08-15" },
+    { id: "e3", courseId: "1", status: "Completada", progress: 100, enrolledAt: "2026-06-01" },
+    { id: "e4", courseId: "3", status: "En curso", progress: 70, enrolledAt: "2026-08-15" },
   ],
 };
 

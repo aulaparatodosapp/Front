@@ -25,7 +25,7 @@ const estilosNivel: Record<CourseLevel, string> = {
 export default function CursosPage() {
   const [busqueda, setBusqueda] = useState("");
   const [nivel, setNivel] = useState<FiltroNivel>("Todos");
-  const { courses } = useCourses();
+  const { courses, loading, error } = useCourses();
 
 const cursosFiltrados = useMemo(() => {
   const texto = busqueda.trim().toLowerCase();
@@ -105,6 +105,8 @@ const cursosFiltrados = useMemo(() => {
         </div>
 
         {/* RESULTADOS */}
+        {loading && <p role="status">Cargando cursos...</p>}
+        {error && <p role="alert" className="text-red-600">{error}</p>}
         <p className="mb-6 text-sm text-slate-500">
           {cursosFiltrados.length}{" "}
           {cursosFiltrados.length === 1
@@ -112,7 +114,7 @@ const cursosFiltrados = useMemo(() => {
             : "cursos encontrados"}
         </p>
 
-        {cursosFiltrados.length === 0 ? (
+        {loading || error ? null : cursosFiltrados.length === 0 ? (
           <div className="rounded-xl bg-slate-50 px-6 py-12 text-center">
             <h2 className="text-xl font-bold text-slate-900">
               No encontramos cursos
@@ -139,7 +141,7 @@ const cursosFiltrados = useMemo(() => {
               >
                 {/* FOTOGRAFÍA */}
                 <div className="shrink-0 overflow-hidden">
-                  <Image
+                  <Image unoptimized
                     src={curso.imagen}
                     alt={curso.nombre}
                     width={600}
