@@ -13,7 +13,7 @@ export default function ExplorePage() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [enrollingId, setEnrollingId] = useState<number | null>(null);
+  const [enrollingId, setEnrollingId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const userId = user?.id;

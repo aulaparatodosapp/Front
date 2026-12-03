@@ -20,7 +20,7 @@ const labels: Record<Status, string> = {
 };
 
 interface Props {
-  courseId: number;
+  courseId: string;
   courseName: string;
 }
 
