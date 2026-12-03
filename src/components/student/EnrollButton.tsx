@@ -51,12 +51,16 @@ export default function EnrollButton({ courseId, courseName }: Props) {
   }, [userId, courseId]);
 
   if (!isLoading && !user) {
-    return (
-      <Link href="/register" className={BASE}>
-        Inscribirme al curso
-      </Link>
-    );
-  }
+  return (
+    <Link href="/register" className={BASE}>
+      Inscribirme al curso
+    </Link>
+  );
+}
+
+if (!isLoading && user?.role === "admin") {
+  return null;
+}
 
   const enroll = async () => {
     if (!userId) return;
