@@ -1,6 +1,14 @@
+
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useRouter } from "next/navigation";
 import type { AuthSession, User } from "@/types";
 import { useToast } from "@/context/ToastContext";
@@ -22,20 +30,28 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { notify } = useToast();
+
   const [session, setSessionState] = useState<AuthSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Restaurar sesión persistida
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      const stored: unknown = raw ? JSON.parse(raw) : null;
-      if (authService.isUsableSession(stored)) setSessionState(stored);
-      else localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-    setIsLoading(false);
+    void Promise.resolve().then(() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const stored: unknown = raw ? JSON.parse(raw) : null;
+
+        if (authService.isUsableSession(stored)) {
+          setSessionState(stored);
+        } else {
+          localStorage.removeItem(STORAGE_KEY);
+        }
+      } catch {
+        localStorage.removeItem(STORAGE_KEY);
+      } finally {
+        setIsLoading(false);
+      }
+    });
   }, []);
 
   const setSession = useCallback((s: AuthSession) => {
@@ -63,11 +79,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [session, isLoading, setSession, logout],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth debe usarse dentro de AuthProvider");
+
+  if (!ctx) {
+    throw new Error("useAuth debe usarse dentro de AuthProvider");
+  }
+
   return ctx;
 }

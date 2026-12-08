@@ -23,22 +23,26 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isLoading) return;
     let cancelled = false;
-    Promise.all([
+    void Promise.allSettled([
       owner === "public" ? courseService.listPublic() : courseService.listAdmin(owner),
       courseService.categories(),
-    ])
-      .then(([courses, categories]) => {
-        if (!cancelled) setData({ owner, courses, categories, error: "" });
-      })
-      .catch((error: unknown) => {
-        if (!cancelled)
-          setData({
-            owner,
-            courses: [],
-            categories: [],
-            error: error instanceof Error ? error.message : "No se pudieron cargar los cursos.",
-          });
-      });
+    ]).then(([coursesResult, categoriesResult]) => {
+      if (cancelled) return;
+
+      const courses = coursesResult.status === "fulfilled" ? coursesResult.value : [];
+      const categories = categoriesResult.status === "fulfilled" ? categoriesResult.value : [];
+      const errorResult =
+        coursesResult.status === "rejected" ? coursesResult : categoriesResult.status === "rejected" ? categoriesResult : null;
+      const error = errorResult
+        ? errorResult.reason instanceof Error
+          ? errorResult.reason.message
+          : coursesResult.status === "rejected"
+            ? "No se pudieron cargar los cursos."
+            : "No se pudieron cargar las categorías."
+        : "";
+
+      setData({ owner, courses, categories, error });
+    });
     return () => {
       cancelled = true;
     };

@@ -1,12 +1,40 @@
 "use client";
 
-import StudentModal from "@/components/admin/StudentModal";
-import { useState } from "react";
-import { Student, studentsMock } from "../mocks/studentsMock";
-import { coursesMock } from "../mocks/coursesMock";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/context/AuthContext";
+import { AUTH_MOCK } from "@/config/api";
+import { courseService } from "@/services/courses/courseService";
+import type { Course } from "@/types";
 
 const Students = () => {
-  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const { token, isLoading: authLoading } = useAuth();
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [coursesLoading, setCoursesLoading] = useState(true);
+  const [coursesError, setCoursesError] = useState("");
+
+  useEffect(() => {
+    if (authLoading) return;
+
+    if (AUTH_MOCK || !token) return;
+
+    let active = true;
+
+    courseService
+      .listAdmin(token)
+      .then((result) => {
+        if (active) setCourses(result);
+      })
+      .catch(() => {
+        if (active) setCoursesError("No se pudieron cargar los cursos.");
+      })
+      .finally(() => {
+        if (active) setCoursesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authLoading, token]);
 
   return (
     <div className="p-6 bg-slate-100 space-y-6">
@@ -19,70 +47,10 @@ const Students = () => {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-blue-100 bg-white shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-slate-100">
-              <tr>
-                <th className="px-6 py-4 text-sm font-semibold text-slate-600">
-                  Alumno
-                </th>
-                <th className="px-6 py-4 text-sm font-semibold text-slate-600">
-                  Correo
-                </th>
-                <th className="px-6 py-4 text-sm font-semibold text-slate-600">
-                  Beneficio
-                </th>
-                <th className="px-6 py-4 text-sm font-semibold text-slate-600">
-                  Acción
-                </th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-slate-100">
-              {studentsMock.map((studentMock) => (
-                <tr
-                  key={studentMock.id}
-                  className="transition-colors hover:bg-blue-50/40">                
-                  <td className="px-6 py-4 text-sm font-medium text-slate-800">
-                    {studentMock.name}
-                  </td>
-
-                  <td className="px-6 py-4 text-sm text-slate-500">
-                    {studentMock.email}
-                  </td>
-
-                  <td className="px-6 py-4">
-                    <span
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                        studentMock.benefit === "Premium"
-                          ? "bg-blue-100 text-blue-700"
-                          : "bg-slate-100 text-slate-600"
-                      }`}>                    
-                      {studentMock.benefit}
-                    </span>
-                  </td>
-
-                  <td className="px-6 py-4">
-                    <button
-                      onClick={() => setSelectedStudent(studentMock)}
-                      className="rounded-lg bg-blue-600 px-4 py-2 text-sm cursor-pointer font-medium text-white transition-colors hover:bg-blue-700"
-                    >
-                      Ver detalle
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {selectedStudent && (
-          <StudentModal
-            student={selectedStudent}
-            onClose={() => setSelectedStudent(null)}
-          />
-        )}
+      <div className="overflow-hidden rounded-xl border border-blue-100 bg-white p-6 shadow-sm">
+        <p className="text-sm text-slate-600">
+          El listado de alumnos estará disponible cuando exista el endpoint administrativo correspondiente.
+        </p>
       </div>
 
       <div className="space-y-4">
@@ -91,38 +59,47 @@ const Students = () => {
             Disponibilidad de cupos
           </h2>
           <p className="text-sm text-slate-500">
-            Consultá los alumnos inscriptos y los cupos disponibles por curso.
+            Cupos disponibles informados por cada curso.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {coursesMock.map((course) => {
-            const enrolledCount = studentsMock.filter((student) =>
-              student.enrollments.includes(course.nombre)
-            ).length;
-
-            const availableSeats = Math.max(0, 5 - enrolledCount);
-
-            return (
+        {AUTH_MOCK ? (
+          <p className="rounded-xl border border-blue-100 bg-white p-5 text-sm text-slate-500 shadow-sm">
+            La disponibilidad real requiere conectar el Frontend con la API.
+          </p>
+        ) : authLoading || coursesLoading ? (
+          <p className="rounded-xl border border-blue-100 bg-white p-5 text-sm text-slate-500 shadow-sm">
+            Cargando cursos...
+          </p>
+        ) : !token ? (
+          <p className="rounded-xl border border-blue-100 bg-white p-5 text-sm text-slate-500 shadow-sm">
+            Iniciá sesión para consultar la disponibilidad de cupos.
+          </p>
+        ) : coursesError ? (
+          <p className="rounded-xl border border-red-100 bg-white p-5 text-sm text-red-600 shadow-sm">
+            {coursesError}
+          </p>
+        ) : courses.length === 0 ? (
+          <p className="rounded-xl border border-blue-100 bg-white p-5 text-sm text-slate-500 shadow-sm">
+            No hay cursos disponibles para mostrar.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {courses.map((course) => (
               <section
                 key={course.id}
-                className="rounded-xl border border-blue-100 bg-white p-5 shadow-sm">              
+                className="rounded-xl border border-blue-100 bg-white p-5 shadow-sm"
+              >
                 <h3 className="text-lg font-semibold text-slate-800">
                   {course.nombre}
                 </h3>
-                <p>Alumnos inscriptos:{enrolledCount}</p>
-                <p>Capacidad máxima: 5 alumnos</p>
-                <p>Cupos disponibles: {availableSeats}</p>
-                <p
-                  className={`text-sm font-semibold ${
-                    availableSeats === 0 ? "text-red-600" : "text-green-600"
-                  }`}>                
-                  Estado: {availableSeats === 0 ? "Completo" : "Disponible"}
+                <p className="mt-2 text-sm text-slate-600">
+                  Cupos disponibles: {course.cuposDisponibles ?? "No informado"}
                 </p>
               </section>
-            );
-          })}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
