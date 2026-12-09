@@ -5,6 +5,7 @@ import Link from "next/link";
 import AuthShell from "@/components/auth/AuthShell";
 import FormField from "@/components/auth/FormField";
 import GoogleButton from "@/components/auth/GoogleButton";
+import PasswordInput from "@/components/auth/PasswordInput";
 import { AUTH_MOCK } from "@/config/api";
 import { authService } from "@/services/auth/authService";
 import { useFinishLogin } from "@/hooks/useFinishLogin";
@@ -60,7 +61,7 @@ export default function LoginPage() {
           </div>
         )}
         <FormField label="Email" name="email" type="email" maxLength={EMAIL_MAX} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
-        <FormField label="Contraseña" name="password" type="password" maxLength={PASSWORD_MAX} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
+        <PasswordInput label="Contraseña" name="password" maxLength={PASSWORD_MAX} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
         <button type="submit" disabled={loading} className="w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-60">
           {loading ? "Ingresando..." : "Iniciar sesión"}
         </button>

@@ -7,6 +7,7 @@ import AuthShell from "@/components/auth/AuthShell";
 import FormField from "@/components/auth/FormField";
 import FormSelect from "@/components/auth/FormSelect";
 import GoogleButton from "@/components/auth/GoogleButton";
+import PasswordInput from "@/components/auth/PasswordInput";
 import { authService } from "@/services/auth/authService";
 import { useToast } from "@/context/ToastContext";
 import { useGoogleLogin } from "@/hooks/useGoogleLogin";
@@ -164,8 +165,8 @@ export default function RegisterPage() {
           <FormField label="Teléfono" type="tel" maxLength={PHONE_MAX} inputMode="tel" autoComplete="tel-national" placeholder={findCountry(form.phoneCountryCode).example} {...field("phone")} />
         </div>
         <FormField label="Fecha de nacimiento" type="date" autoComplete="bday" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} {...field("birthDate")} />
-        <FormField label="Contraseña" type="password" maxLength={20} autoComplete="new-password" {...field("password")} />
-        <FormField label="Confirmar contraseña" type="password" maxLength={20} autoComplete="new-password" {...field("confirmPassword")} />
+        <PasswordInput label="Contraseña" maxLength={20} autoComplete="new-password" {...field("password")} />
+        <PasswordInput label="Confirmar contraseña" toggleLabel="Mostrar confirmación de contraseña" maxLength={20} autoComplete="new-password" {...field("confirmPassword")} />
         <button type="submit" disabled={loading} className="w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-60">
           {loading ? "Creando cuenta..." : "Registrarme"}
         </button>
