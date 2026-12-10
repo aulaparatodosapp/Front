@@ -7,6 +7,12 @@ export const API_URL = (process.env.NEXT_PUBLIC_API_URL?.trim() || "http://local
 /** MODO MOCK de autenticación: activo salvo que NEXT_PUBLIC_AUTH_MODE sea "api". */
 export const AUTH_MOCK = process.env.NEXT_PUBLIC_AUTH_MODE !== "api";
 
+/**
+ * MODO MOCK solo para recuperar contraseña: permite probar la UI mientras el backend
+ * no tiene los endpoints, sin apagar el login real. Nunca se activa solo.
+ */
+export const PASSWORD_RESET_MOCK = AUTH_MOCK || process.env.NEXT_PUBLIC_PASSWORD_RESET_MODE === "mock";
+
 /** ID de cliente OAuth de Google; el mismo que GOOGLE_CLIENT_ID en el backend. */
 export const GOOGLE_CLIENT_ID = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "").trim();
 

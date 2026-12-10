@@ -11,6 +11,7 @@ import PasswordInput from "@/components/auth/PasswordInput";
 import { authService } from "@/services/auth/authService";
 import { useToast } from "@/context/ToastContext";
 import { useGoogleLogin } from "@/hooks/useGoogleLogin";
+import { confirmPasswordError, NEW_PASSWORD_MAX, newPasswordError } from "@/lib/passwordRules";
 import type { RegisterPayload } from "@/types";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -75,14 +76,10 @@ function validate(form: Form) {
     else if (d > new Date()) errs.birthDate = "La fecha no puede ser futura.";
   }
 
-  const pw = form.password;
-  if (!pw) errs.password = "La contraseña es obligatoria.";
-  else if (pw.length < 10 || pw.length > 20) errs.password = "La contraseña debe tener entre 10 y 20 caracteres.";
-  else if (!/\d/.test(pw)) errs.password = "La contraseña debe incluir al menos un número.";
-  else if (!/[^A-Za-z0-9\s]/.test(pw)) errs.password = "La contraseña debe incluir al menos un carácter especial (ej. ! @ # $ %).";
-  else if (/\s/.test(pw)) errs.password = "La contraseña no puede contener espacios.";
-  if (!form.confirmPassword) errs.confirmPassword = "Confirmá tu contraseña.";
-  else if (form.confirmPassword !== form.password) errs.confirmPassword = "Las contraseñas no coinciden.";
+  const pwErr = newPasswordError(form.password);
+  if (pwErr) errs.password = pwErr;
+  const confirmErr = confirmPasswordError(form.password, form.confirmPassword);
+  if (confirmErr) errs.confirmPassword = confirmErr;
   return errs;
 }
 
@@ -165,8 +162,8 @@ export default function RegisterPage() {
           <FormField label="Teléfono" type="tel" maxLength={PHONE_MAX} inputMode="tel" autoComplete="tel-national" placeholder={findCountry(form.phoneCountryCode).example} {...field("phone")} />
         </div>
         <FormField label="Fecha de nacimiento" type="date" autoComplete="bday" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} {...field("birthDate")} />
-        <PasswordInput label="Contraseña" maxLength={20} autoComplete="new-password" {...field("password")} />
-        <PasswordInput label="Confirmar contraseña" toggleLabel="Mostrar confirmación de contraseña" maxLength={20} autoComplete="new-password" {...field("confirmPassword")} />
+        <PasswordInput label="Contraseña" maxLength={NEW_PASSWORD_MAX} autoComplete="new-password" {...field("password")} />
+        <PasswordInput label="Confirmar contraseña" toggleLabel="Mostrar confirmación de contraseña" maxLength={NEW_PASSWORD_MAX} autoComplete="new-password" {...field("confirmPassword")} />
         <button type="submit" disabled={loading} className="w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-60">
           {loading ? "Creando cuenta..." : "Registrarme"}
         </button>

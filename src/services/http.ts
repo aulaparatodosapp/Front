@@ -31,6 +31,7 @@ const FIELD_LABELS: Record<string, string> = {
   birthDate: "fecha de nacimiento",
   password: "contraseña",
   confirmPassword: "confirmación de contraseña",
+  token: "enlace",
   amount: "importe",
   currency: "moneda",
   donorName: "nombre",
