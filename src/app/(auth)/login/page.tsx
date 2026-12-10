@@ -62,6 +62,11 @@ export default function LoginPage() {
         )}
         <FormField label="Email" name="email" type="email" maxLength={EMAIL_MAX} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
         <PasswordInput label="Contraseña" name="password" maxLength={PASSWORD_MAX} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
+        <p className="-mt-2.5 text-right text-sm">
+          <Link href="/forgot-password" className="font-semibold text-slate-900 hover:underline">
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </p>
         <button type="submit" disabled={loading} className="w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-60">
           {loading ? "Ingresando..." : "Iniciar sesión"}
         </button>

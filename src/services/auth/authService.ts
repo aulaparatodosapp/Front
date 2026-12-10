@@ -1,4 +1,4 @@
-import { AUTH_MOCK } from "@/config/api";
+import { AUTH_MOCK, PASSWORD_RESET_MOCK } from "@/config/api";
 import { mockAccounts } from "@/data/mockData";
 import { apiRequest, BAD_RESPONSE } from "@/services/http";
 import type { AuthSession, RegisterPayload, UserRole } from "@/types";
@@ -10,6 +10,8 @@ const ENDPOINTS = {
   google: "/auth/google",
   logout: "/auth/logout",
   me: "/users/me",
+  forgotPassword: "/auth/forgot-password",
+  resetPassword: "/auth/reset-password",
 };
 
 /** Roles del backend → roles que usa el front. */
@@ -21,6 +23,9 @@ const ROLES: Record<string, UserRole> = {
 };
 
 const delay = (ms = 700) => new Promise((r) => setTimeout(r, ms));
+
+const RESET_UNAVAILABLE = "La recuperación de contraseña todavía no está disponible.";
+const INVALID_RESET_LINK = "El enlace no es válido o venció. Pedí uno nuevo.";
 
 /** Cuentas registradas en memoria durante la sesión del navegador (solo mock). */
 const registered = [...mockAccounts];
@@ -144,6 +149,43 @@ export const authService = {
     }
     await delay(900);
     return toSession(registered[0]);
+  },
+
+  /**
+   * `POST /auth/forgot-password` con `{ email }`.
+   * Responde 200 exista o no la cuenta (el cuerpo se ignora).
+   * Mock: un email que empiece con "error" simula una falla.
+   */
+  async requestPasswordReset(email: string): Promise<void> {
+    if (!PASSWORD_RESET_MOCK) {
+      await apiRequest(ENDPOINTS.forgotPassword, {
+        method: "POST",
+        body: { email },
+        messages: { 404: RESET_UNAVAILABLE },
+      });
+      return;
+    }
+    await delay();
+    if (email.toLowerCase().startsWith("error")) throw new Error("No pudimos conectar con el servidor. Intentá de nuevo en unos minutos.");
+  },
+
+  /**
+   * `POST /auth/reset-password` con `{ token, password, confirmPassword }`.
+   * Responde 200 si cambió la contraseña y 400 (con `message` en español) si el
+   * enlace es inválido, venció (15 minutos) o ya se usó.
+   * Mock: el token "vencido" simula un enlace inválido. No cambia ninguna contraseña.
+   */
+  async confirmPasswordReset(data: { token: string; password: string; confirmPassword: string }): Promise<void> {
+    if (!PASSWORD_RESET_MOCK) {
+      await apiRequest(ENDPOINTS.resetPassword, {
+        method: "POST",
+        body: data,
+        messages: { 404: RESET_UNAVAILABLE },
+      });
+      return;
+    }
+    await delay();
+    if (data.token === "vencido") throw new Error(INVALID_RESET_LINK);
   },
 
   /** Revoca la sesión en el servidor. La sesión local se limpia siempre. */

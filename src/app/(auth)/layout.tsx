@@ -1,21 +1,25 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import SessionNavbar from "@/components/auth/SessionNavbar";
 import Footer from "@/components/layout/Footer";
 import { loginDestination, nextFromUrl } from "@/lib/loginRedirect";
 
-/** Si ya hay sesión, /login y /register redirigen a `?next=` o al inicio del rol */
+/**
+ * Si ya hay sesión, estas pantallas redirigen a `?next=` o al inicio del rol.
+ * Excepción: /reset-password, porque el enlace del email debe funcionar igual.
+ */
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
   const router = useRouter();
+  const keepsSession = usePathname() === "/reset-password";
 
   useEffect(() => {
     // Mismo cálculo que useFinishLogin: este efecto también corre al iniciar sesión
-    if (!isLoading && user) router.replace(loginDestination(user.role, nextFromUrl()));
-  }, [isLoading, user, router]);
+    if (!isLoading && user && !keepsSession) router.replace(loginDestination(user.role, nextFromUrl()));
+  }, [isLoading, user, router, keepsSession]);
 
   return (
     <div className="flex min-h-screen flex-col">
