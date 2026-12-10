@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useCourses } from "@/context/CourseContext";
 import type { CourseLevel } from "@/types";
 import EnrollButton from "@/components/student/EnrollButton";
+import { obtenerImagenCurso } from "@/lib/courseImage";
 
 
 const estilosNivel: Record<CourseLevel, string> = {
@@ -173,13 +174,14 @@ export default function DetalleCursoPage() {
         <aside>
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md">
             {/* FOTOGRAFÍA */}
-            <Image unoptimized
-              src={curso.imagen}
-              alt={curso.nombre}
-              width={600}
-              height={350}
-              className="block h-64 w-full object-cover"
-            />
+            <Image
+  unoptimized
+  src={obtenerImagenCurso(curso.nombre, curso.imagen)}
+  alt={curso.nombre}
+  width={600}
+  height={350}
+  className="block h-64 w-full object-cover"
+/>
 
             {/* INFORMACIÓN DE INSCRIPCIÓN */}
             <div className="p-6">
