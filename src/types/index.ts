@@ -60,7 +60,12 @@ export interface Course {
   nombre: string;
   nivel: CourseLevel;
   descripcion: string;
+  descripcionDetallada?: string | null;
   imagen: string;
+
+  // Objetivos y requisitos
+  objetivos?: string[];
+  requisitos?: string[];
 
   // Datos administrativos
   categoryId?: string;
@@ -87,7 +92,13 @@ export interface Enrollment {
   enrolledAt: string; // ISO
 }
 
-export type { CheckoutSessionResponse, CreateDonationPayload, Donation, DonationStatus, PaginatedDonationsResponse } from "./donation";
+export type {
+  CheckoutSessionResponse,
+  CreateDonationPayload,
+  Donation,
+  DonationStatus,
+  PaginatedDonationsResponse
+} from "./donation";
 
 export interface AuthSession {
   user: User;
