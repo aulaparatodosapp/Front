@@ -7,11 +7,13 @@ import { useToast } from "@/context/ToastContext";
 import { AUTH_MOCK } from "@/config/api";
 import { enrollmentService } from "@/services/enrollment/enrollmentService";
 import { courseService } from "@/services/courses/courseService";
+import AcademicActions from "@/components/admin/AcademicActions";
 import type { Course } from "@/types";
 import type {
   CourseEnrollment,
   ApiEnrollmentStatus,
   ModuleAccessStatus,
+  UpdateCourseStatusPayload,
 } from "@/types/enrollment";
 
 const statusLabels: Record<ApiEnrollmentStatus, string> = {
@@ -230,6 +232,15 @@ export default function EnrollmentsPage() {
     );
   }
 
+  function changeCourseStatus(id: string, payload: UpdateCourseStatusPayload) {
+    if (!token) return;
+
+    void save(
+      () => enrollmentService.updateCourseStatus(id, payload, token),
+      "Estado académico actualizado."
+    );
+  }
+
   function resetFilters() {
     setStatus("");
     setCourseId("");
@@ -244,8 +255,8 @@ export default function EnrollmentsPage() {
         </h1>
 
         <p className="mt-1 text-sm text-slate-500">
-          Aprueba o rechaza solicitudes y administra el acceso
-          de los estudiantes a los módulos.
+          Aprueba o rechaza solicitudes, administra el acceso
+          a los módulos y aprueba los cursos para emitir certificados.
         </p>
       </div>
 
@@ -445,6 +456,13 @@ export default function EnrollmentsPage() {
 
                         <td className="px-4 py-4 text-slate-700">
                           {academicLabels[enrollment.courseStatus]}
+                          <AcademicActions
+                            enrollment={enrollment}
+                            saving={saving}
+                            onChange={(payload) =>
+                              changeCourseStatus(enrollment.id, payload)
+                            }
+                          />
                         </td>
 
                         <td className="px-4 py-4 text-slate-700">
