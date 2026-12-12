@@ -93,21 +93,23 @@ export default function EnrolledCourseCard({
 
         {isApiEnrollment ? (
           <>
-            <div className="mt-4">
-              <div className="mb-1 flex justify-between gap-2 text-xs text-slate-500">
-                <span>Módulos autorizados</span>
-                <span>
-                  {approvedModules} de {totalModules}
-                </span>
-              </div>
+            {totalModules > 0 && (
+              <div className="mt-4">
+                <div className="mb-1 flex justify-between gap-2 text-xs text-slate-500">
+                  <span>Módulos autorizados</span>
+                  <span>
+                    {approvedModules} de {totalModules}
+                  </span>
+                </div>
 
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full bg-green-600"
-                  style={{ width: `${accessPercentage}%` }}
-                />
+                <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-green-600"
+                    style={{ width: `${accessPercentage}%` }}
+                  />
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="mt-3 space-y-1 text-sm text-slate-600">
               {enrollment.status === "pending" && (
@@ -119,8 +121,9 @@ export default function EnrolledCourseCard({
               {enrollment.status === "approved" &&
                 approvedModules === 0 && (
                   <p>
-                    Tu inscripción fue aprobada, pero todavía
-                    no tienes módulos autorizados.
+                    {totalModules === 0
+                      ? "Este curso todavía no tiene módulos publicados. Vas a verlos acá cuando se carguen."
+                      : "Tu inscripción fue aprobada, pero todavía no tienes módulos autorizados."}
                   </p>
                 )}
 
