@@ -515,6 +515,25 @@ export const courseService = {
     );
   },
 
+  /** Módulos de un curso sin sus clases (consulta pública). */
+  async publicModules(courseId: string): Promise<CourseModule[]> {
+    if (AUTH_MOCK) {
+      return clone(demoCourse(courseId).modules ?? []);
+    }
+
+    const data = await apiRequest(
+      "/courses/" + encodeURIComponent(requireId(courseId)) + "/modules"
+    );
+
+    if (!Array.isArray(data)) {
+      throw new Error(BAD_RESPONSE);
+    }
+
+    return data
+      .map((value) => moduleFromApi(value, courseId))
+      .sort((a, b) => a.orden - b.orden);
+  },
+
   /** Clases de un módulo tal como las ve el alumno (requiere módulo autorizado). */
   async studentLessons(
     moduleId: string,

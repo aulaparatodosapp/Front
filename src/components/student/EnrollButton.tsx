@@ -51,11 +51,14 @@ const styles: Record<Status, string> = {
 interface Props {
   courseId: string;
   courseName: string;
+  /** Aviso de que se envió la solicitud */
+  onEnrolled?: () => void;
 }
 
 export default function EnrollButton({
   courseId,
   courseName,
+  onEnrolled,
 }: Props) {
   const { user, token, isLoading } = useAuth();
   const { notify } = useToast();
@@ -195,6 +198,7 @@ export default function EnrollButton({
       );
 
       setStatus(enrollment.status);
+      onEnrolled?.();
 
       if (enrollment.status === "pending") {
         notify(

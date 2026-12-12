@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { courseService } from "@/services/courses/courseService";
-import type { CourseModule, CourseLevel } from "@/types";
+import type { CourseLevel } from "@/types";
 import { useParams, notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { useCourses } from "@/context/CourseContext";
 import EnrollButton from "@/components/student/EnrollButton";
+import AccessNotice from "@/components/courses/AccessNotice";
+import { useAuth } from "@/context/AuthContext";
+import { useCourseOutline } from "@/hooks/useCourseOutline";
 import { obtenerImagenCurso } from "@/lib/courseImage";
 
 const estilosNivel: Record<CourseLevel, string> = {
@@ -45,46 +46,8 @@ export default function DetalleCursoPage() {
 
   const { courses, categories, loading, error } = useCourses();
 
-  const [content, setContent] = useState<{
-    id: string;
-    modules: CourseModule[];
-    error: string;
-  } | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    courseService
-      .content(params.id)
-      .then((modules) => {
-        if (!cancelled) {
-          setContent({
-            id: params.id,
-            modules,
-            error: "",
-          });
-        }
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setContent({
-            id: params.id,
-            modules: [],
-            error:
-              error instanceof Error
-                ? error.message
-                : "No se pudo cargar el contenido.",
-          });
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [params.id]);
-
-  const currentContent =
-    content?.id === params.id ? content : null;
+  const { user } = useAuth();
+  const { outline: currentContent, reload } = useCourseOutline(params.id);
 
   const curso = courses.find(
     (item) => item.id === params.id
@@ -120,6 +83,10 @@ export default function DetalleCursoPage() {
   const objetivos = curso.objetivos ?? [];
   const requisitos = curso.requisitos ?? [];
   const modulos = currentContent?.modules ?? [];
+
+  const hayBloqueados = modulos.some((modulo) => modulo.access === "locked");
+  // El total solo se conoce si se ven las clases de todos los módulos
+  const hayTotalClases = modulos.every((modulo) => modulo.access === "open");
 
   const totalClases = modulos.reduce(
     (total, modulo) => total + modulo.classes.length,
@@ -271,9 +238,8 @@ export default function DetalleCursoPage() {
               <p className="mb-5 text-sm text-slate-500">
                 {modulos.length}{" "}
                 {modulos.length === 1 ? "módulo" : "módulos"}
-                {" · "}
-                {totalClases}{" "}
-                {totalClases === 1 ? "clase" : "clases"}
+                {hayTotalClases &&
+                  ` · ${totalClases} ${totalClases === 1 ? "clase" : "clases"}`}
 
                 {totalPremium > 0 && (
                   <>
@@ -282,6 +248,14 @@ export default function DetalleCursoPage() {
                   </>
                 )}
               </p>
+            )}
+
+            {hayBloqueados && (
+              <AccessNotice
+                courseId={curso.id}
+                signedIn={!!user}
+                enrollment={currentContent?.enrollment}
+              />
             )}
 
             {!currentContent && (
@@ -333,19 +307,31 @@ export default function DetalleCursoPage() {
                         {modulo.title}
                       </h3>
 
-                      <p className="mt-1 text-xs text-slate-500">
-                        {modulo.classes.length}{" "}
-                        {modulo.classes.length === 1
-                          ? "clase"
-                          : "clases"}
-                      </p>
+                      {modulo.access === "open" && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          {modulo.classes.length}{" "}
+                          {modulo.classes.length === 1
+                            ? "clase"
+                            : "clases"}
+                        </p>
+                      )}
 
                     </div>
 
                   </div>
 
                   {/* CLASES DEL MÓDULO */}
-                  {modulo.classes.length > 0 ? (
+                  {modulo.access !== "open" ? (
+
+                    <p className="mt-4 border-t border-slate-200 pt-4 text-sm text-slate-500">
+                      {modulo.access === "error"
+                        ? "No pudimos cargar las clases de este módulo. Recargá la página para reintentar."
+                        : currentContent?.enrollment === "approved"
+                          ? "🔒 Todavía no tenés autorizado este módulo."
+                          : "🔒 Clases disponibles con una inscripción aprobada."}
+                    </p>
+
+                  ) : modulo.classes.length > 0 ? (
 
                     <ul className="mt-4 space-y-3 border-t border-slate-200 pt-4">
 
@@ -362,7 +348,7 @@ export default function DetalleCursoPage() {
                               aria-hidden="true"
                               className="shrink-0 text-lg"
                             >
-                              {clase.esPremium ? "🔒" : "▷"}
+                              {(clase.bloqueada ?? clase.esPremium) ? "🔒" : "▷"}
                             </span>
 
                             <div className="min-w-0">
@@ -392,6 +378,16 @@ export default function DetalleCursoPage() {
                               ? "Premium"
                               : "Gratuito"}
                           </span>
+
+                          {clase.bloqueada && user?.role === "student" && (
+                            <Link
+                              href="/dashboard/donaciones"
+                              aria-label={`Donar para desbloquear ${clase.title}`}
+                              className="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700"
+                            >
+                              Donar para desbloquear
+                            </Link>
+                          )}
 
                         </li>
 
@@ -477,7 +473,7 @@ export default function DetalleCursoPage() {
         </div>
 
         {/* TARJETA LATERAL */}
-        <aside className="lg:sticky lg:top-24">
+        <aside id="inscripcion" className="scroll-mt-24 lg:sticky lg:top-24">
 
           <div className="overflow-hidden border border-slate-200 bg-white shadow-md">
 
@@ -557,13 +553,15 @@ export default function DetalleCursoPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center justify-between gap-4 py-3 text-sm">
-                      <span>Clases</span>
+                    {hayTotalClases && (
+                      <div className="flex items-center justify-between gap-4 py-3 text-sm">
+                        <span>Clases</span>
 
-                      <span className="font-semibold text-slate-900">
-                        {totalClases}
-                      </span>
-                    </div>
+                        <span className="font-semibold text-slate-900">
+                          {totalClases}
+                        </span>
+                      </div>
+                    )}
 
                   </>
                 )}
@@ -590,6 +588,7 @@ export default function DetalleCursoPage() {
                 key={curso.id}
                 courseId={curso.id}
                 courseName={curso.nombre}
+                onEnrolled={reload}
               />
 
             </div>
