@@ -11,6 +11,8 @@ export interface User {
   phoneCountryCode: string | null;
   phone: string | null; // número nacional, sin código de país
   birthDate: string | null; // yyyy-mm-dd
+  /** `true` si donó o es admin. Falta en el modo mock y en sesiones guardadas antes. */
+  hasPremiumAccess?: boolean;
 }
 
 /** Cuerpo de `POST /auth/register` (`RegisterDto` del backend) */
@@ -40,6 +42,8 @@ export interface CourseClass {
   content?: string | null;
   orden: number;
   esPremium: boolean;
+  /** Clase premium que este alumno todavía no puede abrir (llega sin contenido) */
+  bloqueada?: boolean;
   contentAvailable?: boolean;
 }
 

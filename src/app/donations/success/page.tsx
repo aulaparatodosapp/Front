@@ -9,6 +9,9 @@ import { loginPath } from "@/lib/loginRedirect";
 import { donationService } from "@/services/donations/donationService";
 import type { Donation } from "@/types";
 
+const RETRY_MS = 2500;
+const MAX_RETRIES = 3;
+
 const loadingText = <p className="text-center text-slate-500">Consultando tu donación...</p>;
 const backLink = (
   <Link href="/dashboard/donaciones" className="block text-center text-sm font-semibold text-slate-900 hover:underline">
@@ -19,7 +22,7 @@ const primary =
   "cursor-pointer rounded-lg bg-slate-900 px-5 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60";
 
 function Success() {
-  const { token, isLoading } = useAuth();
+  const { user, token, isLoading, refreshUser } = useAuth();
   const sessionId = useSearchParams().get("session_id");
   const [donation, setDonation] = useState<Donation | null>(null);
   const [error, setError] = useState("");
@@ -29,23 +32,37 @@ function Success() {
   useEffect(() => {
     if (!token || !sessionId) return;
     let cancelled = false;
-    donationService
-      .getBySessionId(token, sessionId)
-      .then((result) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let retries = MAX_RETRIES;
+
+    // El webhook de Stripe puede tardar un instante: se reintenta hasta ver el premium activo
+    async function check(token: string, sessionId: string) {
+      try {
+        const result = await donationService.getBySessionId(token, sessionId);
         if (cancelled) return;
         setDonation(result);
         setError("");
-      })
-      .catch((e) => {
-        if (!cancelled) setError(e instanceof Error ? e.message : "No pudimos consultar tu donación.");
-      })
-      .finally(() => {
-        if (!cancelled) setBusy(false);
-      });
+        setBusy(false);
+        if (result.status !== "pending" && result.status !== "succeeded") return;
+
+        // Si el perfil no se puede leer, la donación se muestra igual
+        const profile = await refreshUser().catch(() => null);
+        if (cancelled) return;
+        const settled = result.status === "succeeded" && profile?.hasPremiumAccess;
+        if (!settled && retries-- > 0) timer = setTimeout(check, RETRY_MS, token, sessionId);
+      } catch (e) {
+        if (cancelled) return;
+        setError(e instanceof Error ? e.message : "No pudimos consultar tu donación.");
+        setBusy(false);
+      }
+    }
+
+    void check(token, sessionId);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-  }, [token, sessionId, version]);
+  }, [token, sessionId, version, refreshUser]);
 
   const refresh = () => {
     setBusy(true);
@@ -83,6 +100,16 @@ function Success() {
         </div>
       )}
       {donation ? <DonationResult donation={donation} busy={busy} onRefresh={refresh} /> : !error && loadingText}
+      {donation?.status === "succeeded" && user?.hasPremiumAccess && (
+        <div role="status" className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
+          <p className="text-sm font-semibold text-amber-900">★ Ya tenés acceso a las clases premium de tus cursos.</p>
+          {user.role === "student" && (
+            <Link href="/dashboard/cursos" className={`inline-block ${primary}`}>
+              Ir a mis cursos
+            </Link>
+          )}
+        </div>
+      )}
       {backLink}
     </>
   );

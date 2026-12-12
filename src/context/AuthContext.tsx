@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import type { AuthSession, User } from "@/types";
 import { useToast } from "@/context/ToastContext";
 import { authService } from "@/services/auth/authService";
+import { AUTH_MOCK } from "@/config/api";
 
 const STORAGE_KEY = "aula-auth-session";
 
@@ -22,10 +23,21 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   setSession: (session: AuthSession) => void;
+  /** Vuelve a pedir el perfil (p. ej. `hasPremiumAccess` después de donar) */
+  refreshUser: () => Promise<User | null>;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+function readSession(): AuthSession | null {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
+    return authService.isUsableSession(stored) ? stored : null;
+  } catch {
+    return null;
+  }
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -34,30 +46,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSessionState] = useState<AuthSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Restaurar sesión persistida
-  useEffect(() => {
-    void Promise.resolve().then(() => {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const stored: unknown = raw ? JSON.parse(raw) : null;
-
-        if (authService.isUsableSession(stored)) {
-          setSessionState(stored);
-        } else {
-          localStorage.removeItem(STORAGE_KEY);
-        }
-      } catch {
-        localStorage.removeItem(STORAGE_KEY);
-      } finally {
-        setIsLoading(false);
-      }
-    });
-  }, []);
-
   const setSession = useCallback((s: AuthSession) => {
     setSessionState(s);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
   }, []);
+
+  const refreshUser = useCallback(async (): Promise<User | null> => {
+    const current = readSession();
+    if (AUTH_MOCK || !current) return current?.user ?? null;
+
+    const user = await authService.getProfile(current.token);
+    // Mientras respondía el servidor pudo cerrarse o cambiar la sesión
+    if (readSession()?.token !== current.token) return null;
+    if (JSON.stringify(user) !== JSON.stringify(current.user)) {
+      setSession({ token: current.token, user });
+    }
+    return user;
+  }, [setSession]);
+
+  // Restaurar sesión persistida y actualizar el perfil guardado
+  useEffect(() => {
+    void Promise.resolve().then(() => {
+      const stored = readSession();
+      if (stored) setSessionState(stored);
+      else localStorage.removeItem(STORAGE_KEY);
+      setIsLoading(false);
+      // Si falla se sigue con los datos guardados
+      if (stored) refreshUser().catch(() => {});
+    });
+  }, [refreshUser]);
 
   const logout = useCallback(() => {
     void authService.logout(session?.token);
@@ -74,9 +91,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: !!session,
       isLoading,
       setSession,
+      refreshUser,
       logout,
     }),
-    [session, isLoading, setSession, logout],
+    [session, isLoading, setSession, refreshUser, logout],
   );
 
   return (

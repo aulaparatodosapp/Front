@@ -64,6 +64,19 @@ function backendMessage(text: string): string | undefined {
   return fields.size ? `Revisá estos datos: ${[...fields].join(", ")}.` : undefined;
 }
 
+/** Error de una respuesta HTTP: conserva el código y el texto que mandó el backend. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    /** `message` del backend, si vino como texto */
+    readonly detail?: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 /**
  * Devuelve el JSON de la respuesta (`null` si viene vacía).
  * Lanza `Error` con un mensaje apto para mostrar al usuario.
@@ -93,8 +106,9 @@ export async function apiRequest(path: string, { method = "GET", body, token, me
   if (!res.ok) {
     const fallback = res.status >= 500 ? "El servidor tuvo un problema. Intentá más tarde." : "No pudimos completar la solicitud. Revisá los datos.";
     // Solo en 400 y 409 el texto del backend está pensado para el usuario
-    const fromBackend = res.status === 400 || res.status === 409 ? backendMessage(text) : undefined;
-    throw new Error(messages?.[res.status] ?? fromBackend ?? DEFAULT_MESSAGES[res.status] ?? fallback);
+    const detail = backendMessage(text);
+    const fromBackend = res.status === 400 || res.status === 409 ? detail : undefined;
+    throw new ApiError(messages?.[res.status] ?? fromBackend ?? DEFAULT_MESSAGES[res.status] ?? fallback, res.status, detail);
   }
   if (!text) return null;
   try {
