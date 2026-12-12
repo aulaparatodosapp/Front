@@ -1,7 +1,7 @@
 import { AUTH_MOCK, PASSWORD_RESET_MOCK } from "@/config/api";
 import { mockAccounts } from "@/data/mockData";
 import { apiRequest, BAD_RESPONSE } from "@/services/http";
-import type { AuthSession, RegisterPayload, UserRole } from "@/types";
+import type { AuthSession, RegisterPayload, User, UserRole } from "@/types";
 
 /** Rutas del backend (sin prefijo global). */
 const ENDPOINTS = {
@@ -52,6 +52,11 @@ async function sessionFromToken(body: unknown): Promise<AuthSession> {
   const token = asText(asObject(body).access_token);
   if (!token) throw new Error(BAD_RESPONSE);
 
+  return { token, user: await fetchProfile(token) };
+}
+
+/** `GET /users/me` */
+async function fetchProfile(token: string): Promise<User> {
   const user = asObject(await apiRequest(ENDPOINTS.me, { token }));
   const role = ROLES[asText(user.role)];
   const id = asText(user.id);
@@ -60,17 +65,15 @@ async function sessionFromToken(body: unknown): Promise<AuthSession> {
   if (!id || !name || !email || !role) throw new Error(BAD_RESPONSE);
 
   return {
-    token,
-    user: {
-      id,
-      role,
-      name,
-      email,
-      lastName: asNullableText(user.lastName),
-      phoneCountryCode: asNullableText(user.phoneCountryCode),
-      phone: asNullableText(user.phone),
-      birthDate: asNullableText(user.birthDate),
-    },
+    id,
+    role,
+    name,
+    email,
+    lastName: asNullableText(user.lastName),
+    phoneCountryCode: asNullableText(user.phoneCountryCode),
+    phone: asNullableText(user.phone),
+    birthDate: asNullableText(user.birthDate),
+    hasPremiumAccess: user.hasPremiumAccess === true,
   };
 }
 
@@ -85,6 +88,9 @@ function tokenExpiresAt(token: string): number {
 }
 
 export const authService = {
+  /** Perfil actualizado de la sesión en curso (solo API real). */
+  getProfile: fetchProfile,
+
   /** Descarta sesiones guardadas con un formato anterior o con el token vencido. */
   isUsableSession(value: unknown): value is AuthSession {
     const { token, user } = asObject(value);

@@ -43,6 +43,9 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
                     ☰
                   </button>
                   <h1 className="text-xl font-bold">¡Hola, {user.name}!</h1>
+                  {user.hasPremiumAccess && (
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">★ Premium</span>
+                  )}
                 </div>
               </header>
 
