@@ -1,66 +1,383 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/context/ToastContext";
+import { AUTH_MOCK } from "@/config/api";
 import { studentService } from "@/services/studentService";
-import type { Course, Enrollment } from "@/types";
+import { enrollmentService } from "@/services/enrollment/enrollmentService";
+import { obtenerImagenCurso } from "@/lib/courseImage";
+import type { Course, Enrollment, CourseLevel } from "@/types";
+import type { CourseEnrollment } from "@/types/enrollment";
 import EnrolledCourseCard from "@/components/student/EnrolledCourseCard";
 import LessonList from "@/components/student/LessonList";
 
+interface EnrolledCourse {
+  course: Course;
+  enrollment: Enrollment | CourseEnrollment;
+}
+
+const levels: Record<string, CourseLevel> = {
+  basico: "Básico",
+  intermedio: "Intermedio",
+  avanzado: "Avanzado",
+};
+
+function mapEnrollmentCourse(
+  enrollment: CourseEnrollment
+): Course {
+  const course = enrollment.course;
+
+  if (!course || !levels[course.nivel]) {
+    throw new Error(
+      "No se pudo obtener la información del curso inscrito."
+    );
+  }
+
+  return {
+    id: course.id,
+    nombre: course.titulo,
+    descripcion: course.descripcion,
+    descripcionDetallada: course.descripcionDetallada,
+    nivel: levels[course.nivel],
+    imagen: obtenerImagenCurso(
+      course.titulo,
+      course.imagenUrl
+    ),
+    isActive: course.activo,
+    duracionHoras: course.duracionHoras,
+    modalidad: course.modalidad,
+    cuposDisponibles: course.cuposDisponibles,
+    availableSlots: course.cuposDisponibles,
+  };
+}
+
 export default function MyCoursesPage() {
-  const { user } = useAuth();
-  const { notify } = useToast();
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  const {
+    user,
+    token,
+    isLoading: authLoading,
+  } = useAuth();
+
+  const [enrolledCourses, setEnrolledCourses] =
+    useState<EnrolledCourse[]>([]);
+
   const [loading, setLoading] = useState(true);
-  const [openCourse, setOpenCourse] = useState<Course | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+
+  const [openCourse, setOpenCourse] =
+    useState<EnrolledCourse | null>(null);
 
   const userId = user?.id;
+
   useEffect(() => {
-    if (!userId) return;
+    if (authLoading) return;
+
     let cancelled = false;
-    Promise.all([studentService.getCourses(), studentService.getEnrollments(userId)])
-      .then(([c, e]) => {
-        if (cancelled) return;
-        setCourses(c);
-        setEnrollments(e);
-      })
-      .catch(() => {
-        if (!cancelled) notify("No se pudieron cargar tus datos.", "error");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+
+    setLoading(true);
+    setError(null);
+    setEnrolledCourses([]);
+    setOpenCourse(null);
+
+    async function loadEnrollments() {
+      try {
+        if (!userId) {
+          throw new Error(
+            "Debes iniciar sesión para consultar tus cursos."
+          );
+        }
+
+        if (AUTH_MOCK) {
+          const [courses, enrollments] = await Promise.all([
+            studentService.getCourses(),
+            studentService.getEnrollments(userId),
+          ]);
+
+          const result: EnrolledCourse[] = [];
+
+          for (const enrollment of enrollments) {
+            const course = courses.find(
+              (c) => c.id === enrollment.courseId
+            );
+
+            if (course) {
+              result.push({ course, enrollment });
+            }
+          }
+
+          if (!cancelled) {
+            setEnrolledCourses(result);
+          }
+
+          return;
+        }
+
+        if (!token) {
+          throw new Error(
+            "Tu sesión no está disponible. Inicia sesión nuevamente."
+          );
+        }
+
+        const result: EnrolledCourse[] = [];
+        let page = 1;
+        let totalPages = 1;
+
+        do {
+          const response =
+            await enrollmentService.getMyEnrollments(
+              token,
+              { page, limit: 10 }
+            );
+
+          if (cancelled) return;
+
+          for (const enrollment of response.data) {
+            result.push({
+              enrollment,
+              course: mapEnrollmentCourse(enrollment),
+            });
+          }
+
+          totalPages = response.meta.totalPages;
+          page += 1;
+        } while (page <= totalPages);
+
+        if (!cancelled) {
+          setEnrolledCourses(result);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "No se pudieron cargar tus inscripciones."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void loadEnrollments();
+
     return () => {
       cancelled = true;
     };
-  }, [userId, notify]);
+  }, [userId, token, authLoading, retry]);
 
-  if (loading) return <p className="text-slate-500">Cargando tus datos...</p>;
+  const pendingCount = enrolledCourses.filter(
+    ({ enrollment }) =>
+      enrollment.status === "pending" ||
+      enrollment.status === "Pendiente"
+  ).length;
 
-  const enrolledCourses = enrollments
-    .map((e) => ({ enrollment: e, course: courses.find((c) => c.id === e.courseId) }))
-    .filter((x): x is { enrollment: Enrollment; course: Course } => !!x.course);
+  const approvedCount = enrolledCourses.filter(
+    ({ enrollment }) =>
+      enrollment.status === "approved" ||
+      enrollment.status === "Activa" ||
+      enrollment.status === "En curso" ||
+      enrollment.status === "Completada"
+  ).length;
 
   return (
     <>
-      <section className="space-y-3">
-        <h2 className="text-lg font-bold">Mis cursos</h2>
-        {enrolledCourses.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">
-            Todavía no estás inscripto en ningún curso.
-          </p>
-        ) : (
-          <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-2">
-            {enrolledCourses.map(({ enrollment, course }) => (
-              <EnrolledCourseCard key={enrollment.id} course={course} enrollment={enrollment} onOpen={() => setOpenCourse(course)} />
-            ))}
+      <section className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold text-slate-900">
+              Mis cursos
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              Consulta tus inscripciones y accede a tus cursos.
+            </p>
           </div>
+
+          <Link
+            href="/cursos"
+            className="bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
+          >
+            Explorar cursos
+          </Link>
+        </div>
+
+        {loading || authLoading ? (
+          <p className="border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+            Cargando tus inscripciones...
+          </p>
+        ) : error ? (
+          <div
+            role="alert"
+            className="space-y-3 border border-red-200 bg-red-50 p-5"
+          >
+            <h3 className="font-semibold text-red-800">
+              No se pudieron cargar tus cursos
+            </h3>
+
+            <p className="text-sm text-red-700">
+              {error}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setRetry((value) => value + 1)}
+              className="bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
+            >
+              Reintentar
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="border border-slate-200 bg-white p-4">
+                <p className="text-sm text-slate-500">
+                  Total de inscripciones
+                </p>
+                <p className="mt-1 text-2xl font-bold text-slate-900">
+                  {enrolledCourses.length}
+                </p>
+              </div>
+
+              <div className="border border-amber-200 bg-amber-50 p-4">
+                <p className="text-sm text-amber-800">
+                  Pendientes
+                </p>
+                <p className="mt-1 text-2xl font-bold text-amber-800">
+                  {pendingCount}
+                </p>
+              </div>
+
+              <div className="border border-green-200 bg-green-50 p-4">
+                <p className="text-sm text-green-800">
+                  Aprobadas
+                </p>
+                <p className="mt-1 text-2xl font-bold text-green-800">
+                  {approvedCount}
+                </p>
+              </div>
+            </div>
+
+            {enrolledCourses.length === 0 ? (
+              <div className="space-y-4 border border-dashed border-slate-300 bg-white p-8 text-center">
+                <p className="text-slate-500">
+                  Todavía no estás inscripto en ningún curso.
+                </p>
+
+                <Link
+                  href="/cursos"
+                  className="inline-block bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700"
+                >
+                  Ver cursos disponibles
+                </Link>
+              </div>
+            ) : (
+              <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2">
+                {enrolledCourses.map((item) => (
+                  <EnrolledCourseCard
+                    key={item.enrollment.id}
+                    course={item.course}
+                    enrollment={item.enrollment}
+                    onOpen={() => setOpenCourse(item)}
+                  />
+                ))}
+              </div>
+            )}
+          </>
         )}
       </section>
 
-      {openCourse && <LessonList course={openCourse} onClose={() => setOpenCourse(null)} />}
+      {openCourse &&
+        ("moduleAccesses" in openCourse.enrollment ? (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="modules-title"
+          >
+            <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto bg-white p-5">
+              <div className="mb-4 flex items-start justify-between gap-3">
+                <div>
+                  <h2
+                    id="modules-title"
+                    className="text-lg font-bold text-slate-900"
+                  >
+                    {openCourse.course.nombre}
+                  </h2>
+                  <p className="text-sm text-slate-500">
+                    Módulos de tu inscripción
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setOpenCourse(null)}
+                  aria-label="Cerrar"
+                  className="text-2xl text-slate-500 hover:text-slate-900"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {[...openCourse.enrollment.moduleAccesses]
+                  .sort(
+                    (a, b) =>
+                      (a.module?.orden ?? 0) -
+                      (b.module?.orden ?? 0)
+                  )
+                  .map((access) => (
+                    <div
+                      key={access.id}
+                      className="flex flex-wrap items-center justify-between gap-3 border border-slate-200 p-4"
+                    >
+                      <h3 className="font-semibold text-slate-900">
+                        {access.module?.titulo ?? "Módulo"}
+                      </h3>
+
+                      <span
+                        className={`px-3 py-1 text-xs font-semibold ${
+                          access.status === "approved"
+                            ? "bg-green-100 text-green-800"
+                            : access.status === "rejected"
+                              ? "bg-red-100 text-red-800"
+                              : "bg-amber-100 text-amber-800"
+                        }`}
+                      >
+                        {access.status === "approved"
+                          ? "Autorizado"
+                          : access.status === "rejected"
+                            ? "Rechazado"
+                            : "Pendiente"}
+                      </span>
+                    </div>
+                  ))}
+
+                {openCourse.enrollment.moduleAccesses.length ===
+                  0 && (
+                  <p className="p-4 text-center text-sm text-slate-500">
+                    No hay módulos asociados a esta inscripción.
+                  </p>
+                )}
+              </div>
+
+              <p className="mt-4 border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
+                Aquí puedes consultar los permisos de tus
+                módulos. El contenido educativo todavía no
+                está disponible desde esta sección.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <LessonList
+            course={openCourse.course}
+            onClose={() => setOpenCourse(null)}
+          />
+        ))}
     </>
   );
 }

@@ -3,8 +3,8 @@ import type { UserRole } from "@/types";
 /** Retorno a una pantalla concreta después de iniciar sesión (`/login?next=...`). */
 const PARAM = "next";
 const BASE = "http://interno";
-/** Pantallas disponibles para cualquier rol (retorno de Stripe) */
-const SHARED_ROOT = "/donations";
+/** Pantallas disponibles para cualquier rol (retorno de Stripe y enlaces de los correos) */
+const SHARED_ROOTS = ["/donations", "/cursos"];
 
 /** Sección a la que puede volver cada rol; el primer tramo es además su inicio. */
 const AREA: Record<UserRole, { root: string; home: string }> = {
@@ -26,6 +26,6 @@ export function loginDestination(role: UserRole, next?: string | null) {
   if (!next?.startsWith("/")) return home;
   const url = new URL(next, BASE);
   const within = (base: string) => url.pathname === base || url.pathname.startsWith(`${base}/`);
-  const allowed = url.origin === BASE && (within(root) || within(SHARED_ROOT));
+  const allowed = url.origin === BASE && (within(root) || SHARED_ROOTS.some(within));
   return allowed ? `${url.pathname}${url.search}` : home;
 }
