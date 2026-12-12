@@ -1,4 +1,5 @@
 
+import Link from "next/link";
 import type { Course, Enrollment } from "@/types";
 import type {
   CourseEnrollment,
@@ -168,6 +169,15 @@ export default function EnrolledCourseCard({
               />
             </div>
           </div>
+        )}
+
+        {isApiEnrollment && enrollment.courseStatus === "approved" && (
+          <Link
+            href={`/cursos/${enrollment.courseId}/certificado`}
+            className="mt-4 bg-green-700 px-3 py-2 text-center text-sm font-semibold text-white transition hover:bg-green-800"
+          >
+            Ver certificado
+          </Link>
         )}
 
         <button
