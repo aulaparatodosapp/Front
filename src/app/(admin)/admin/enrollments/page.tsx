@@ -1,8 +1,9 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 import { AUTH_MOCK } from "@/config/api";
 import { enrollmentService } from "@/services/enrollment/enrollmentService";
 import { courseService } from "@/services/courses/courseService";
@@ -10,6 +11,7 @@ import type { Course } from "@/types";
 import type {
   CourseEnrollment,
   ApiEnrollmentStatus,
+  ModuleAccessStatus,
 } from "@/types/enrollment";
 
 const statusLabels: Record<ApiEnrollmentStatus, string> = {
@@ -26,6 +28,48 @@ const statusColors: Record<ApiEnrollmentStatus, string> = {
   canceled: "bg-slate-200 text-slate-700",
 };
 
+const moduleLabels: Record<ModuleAccessStatus, string> = {
+  pending: "Pendiente",
+  approved: "Autorizado",
+  rejected: "Sin acceso",
+};
+
+interface StatusAction {
+  label: string;
+  status: ApiEnrollmentStatus;
+  style: string;
+  confirm?: string;
+}
+
+const approveStyle = "bg-green-700 text-white hover:bg-green-800";
+const dangerStyle = "border border-red-300 text-red-700 hover:bg-red-50";
+
+const statusActions: Record<ApiEnrollmentStatus, StatusAction[]> = {
+  pending: [
+    { label: "Aprobar", status: "approved", style: approveStyle },
+    {
+      label: "Rechazar",
+      status: "rejected",
+      style: dangerStyle,
+      confirm: "¿Rechazar esta solicitud de inscripción? Se liberará el cupo.",
+    },
+  ],
+  approved: [
+    {
+      label: "Cancelar",
+      status: "canceled",
+      style: dangerStyle,
+      confirm:
+        "¿Cancelar esta inscripción? El estudiante perderá el acceso y se liberará el cupo.",
+    },
+  ],
+  rejected: [{ label: "Reactivar", status: "approved", style: approveStyle }],
+  canceled: [{ label: "Reactivar", status: "approved", style: approveStyle }],
+};
+
+const actionStyle =
+  "rounded px-3 py-1 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40";
+
 const academicLabels = {
   in_progress: "En curso",
   approved: "Aprobado",
@@ -34,6 +78,7 @@ const academicLabels = {
 
 export default function EnrollmentsPage() {
   const { token, isLoading: authLoading } = useAuth();
+  const { notify } = useToast();
 
   const [enrollments, setEnrollments] = useState<CourseEnrollment[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
@@ -49,6 +94,8 @@ export default function EnrollmentsPage() {
   const [error, setError] = useState("");
   const [coursesError, setCoursesError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     if (authLoading || AUTH_MOCK || !token) return;
@@ -119,6 +166,70 @@ export default function EnrollmentsPage() {
     };
   }, [authLoading, token, page, status, courseId, retry]);
 
+  // Reemplaza la fila modificada y actualiza los cupos en las del mismo curso
+  function applyUpdate(updated: CourseEnrollment) {
+    setEnrollments((list) =>
+      list.map((item) => {
+        if (item.id === updated.id) return updated;
+        return item.courseId === updated.courseId
+          ? { ...item, course: updated.course }
+          : item;
+      })
+    );
+  }
+
+  async function save(
+    request: () => Promise<CourseEnrollment>,
+    success: string
+  ) {
+    setSaving(true);
+
+    try {
+      applyUpdate(await request());
+      notify(success, "success");
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : "No se pudo guardar el cambio.",
+        "error"
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function changeStatus(id: string, action: StatusAction) {
+    if (!token || (action.confirm && !window.confirm(action.confirm))) return;
+
+    void save(
+      () =>
+        enrollmentService.updateStatus(id, { status: action.status }, token),
+      "Inscripción actualizada."
+    );
+  }
+
+  function changeModule(
+    id: string,
+    moduleId: string,
+    moduleStatus: ModuleAccessStatus
+  ) {
+    if (!token) return;
+
+    void save(
+      async () =>
+        (
+          await enrollmentService.updateModuleAccess(
+            id,
+            moduleId,
+            { status: moduleStatus },
+            token
+          )
+        ).enrollment,
+      "Acceso al módulo actualizado."
+    );
+  }
+
   function resetFilters() {
     setStatus("");
     setCourseId("");
@@ -133,8 +244,8 @@ export default function EnrollmentsPage() {
         </h1>
 
         <p className="mt-1 text-sm text-slate-500">
-          Consulta las inscripciones y los estados académicos
-          de los estudiantes.
+          Aprueba o rechaza solicitudes y administra el acceso
+          de los estudiantes a los módulos.
         </p>
       </div>
 
@@ -275,6 +386,7 @@ export default function EnrollmentsPage() {
                     <th className="px-4 py-3">Inscripción</th>
                     <th className="px-4 py-3">Estado académico</th>
                     <th className="px-4 py-3">Módulos autorizados</th>
+                    <th className="px-4 py-3">Acciones</th>
                   </tr>
                 </thead>
 
@@ -285,11 +397,14 @@ export default function EnrollmentsPage() {
                         (module) => module.status === "approved"
                       ).length;
 
+                    const closed =
+                      enrollment.status === "rejected" ||
+                      enrollment.status === "canceled";
+                    const open = openId === enrollment.id;
+
                     return (
-                      <tr
-                        key={enrollment.id}
-                        className="transition hover:bg-slate-50"
-                      >
+                      <Fragment key={enrollment.id}>
+                      <tr className="transition hover:bg-slate-50">
                         <td className="px-4 py-4">
                           <p className="font-semibold text-slate-800">
                             {enrollment.user
@@ -305,6 +420,13 @@ export default function EnrollmentsPage() {
                         <td className="px-4 py-4 text-slate-700">
                           {enrollment.course?.titulo ??
                             "Curso no informado"}
+
+                          {enrollment.course && (
+                            <p className="mt-1 text-xs text-slate-500">
+                              Cupos disponibles:{" "}
+                              {enrollment.course.cuposDisponibles}
+                            </p>
+                          )}
                         </td>
 
                         <td className="whitespace-nowrap px-4 py-4 text-slate-600">
@@ -328,8 +450,97 @@ export default function EnrollmentsPage() {
                         <td className="px-4 py-4 text-slate-700">
                           {approvedModules} de{" "}
                           {enrollment.moduleAccesses.length}
+
+                          {enrollment.moduleAccesses.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOpenId(open ? null : enrollment.id)
+                              }
+                              aria-expanded={open}
+                              className="mt-1 block text-xs font-semibold text-blue-700 hover:underline"
+                            >
+                              {open ? "Ocultar módulos" : "Ver módulos"}
+                            </button>
+                          )}
+                        </td>
+
+                        <td className="px-4 py-4">
+                          <div className="flex gap-2">
+                            {statusActions[enrollment.status].map((action) => (
+                              <button
+                                key={action.label}
+                                type="button"
+                                disabled={saving}
+                                onClick={() =>
+                                  changeStatus(enrollment.id, action)
+                                }
+                                className={`${actionStyle} ${action.style}`}
+                              >
+                                {action.label}
+                              </button>
+                            ))}
+                          </div>
                         </td>
                       </tr>
+
+                      {open && (
+                        <tr className="bg-slate-50">
+                          <td colSpan={7} className="px-4 py-3">
+                            <ul className="space-y-2">
+                              {[...enrollment.moduleAccesses]
+                                .sort(
+                                  (a, b) =>
+                                    (a.module?.orden ?? 0) -
+                                    (b.module?.orden ?? 0)
+                                )
+                                .map((access) => (
+                                  <li
+                                    key={access.id}
+                                    className="flex flex-wrap items-center gap-3"
+                                  >
+                                    <span className="font-semibold text-slate-800">
+                                      {access.module?.titulo ?? "Módulo"}
+                                    </span>
+                                    <span className="text-xs text-slate-500">
+                                      {moduleLabels[access.status]}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      disabled={saving || closed}
+                                      onClick={() =>
+                                        changeModule(
+                                          enrollment.id,
+                                          access.moduleId,
+                                          access.status === "approved"
+                                            ? "rejected"
+                                            : "approved"
+                                        )
+                                      }
+                                      className={`${actionStyle} ${
+                                        access.status === "approved"
+                                          ? dangerStyle
+                                          : approveStyle
+                                      }`}
+                                    >
+                                      {access.status === "approved"
+                                        ? "Revocar"
+                                        : "Autorizar"}
+                                    </button>
+                                  </li>
+                                ))}
+                            </ul>
+
+                            {enrollment.status === "pending" && (
+                              <p className="mt-2 text-xs text-slate-500">
+                                Autorizar un módulo también aprueba la
+                                inscripción.
+                              </p>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
                     );
                   })}
                 </tbody>
