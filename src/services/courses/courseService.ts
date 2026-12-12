@@ -157,6 +157,10 @@ export function lessonFromApi(value: unknown): CourseClass {
     orden: Number(data.orden),
     esPremium: data.esPremium,
 
+    ...(typeof data.bloqueada === "boolean"
+      ? { bloqueada: data.bloqueada }
+      : {}),
+
     ...(Object.hasOwn(data, "videoUrl")
       ? { videoUrl: nullable(data.videoUrl) }
       : {}),
@@ -508,6 +512,50 @@ export const courseService = {
       })
     ).then((values) =>
       values.sort((a, b) => a.orden - b.orden)
+    );
+  },
+
+  /** Clases de un módulo tal como las ve el alumno (requiere módulo autorizado). */
+  async studentLessons(
+    moduleId: string,
+    token: string
+  ): Promise<CourseClass[]> {
+    const data = await apiRequest(
+      "/modules/" + encodeURIComponent(requireId(moduleId)) + "/lessons",
+      {
+        token,
+        messages: {
+          403: "Todavía no tenés acceso a este módulo.",
+          404: "Este módulo no está disponible.",
+        },
+      }
+    );
+
+    if (!Array.isArray(data)) {
+      throw new Error(BAD_RESPONSE);
+    }
+
+    return data
+      .map(lessonFromApi)
+      .sort((a, b) => a.orden - b.orden);
+  },
+
+  /** Detalle de una clase. Un 403 puede ser por módulo o por premium (ver `ApiError.detail`). */
+  async studentLesson(
+    lessonId: string,
+    token: string
+  ): Promise<CourseClass> {
+    return lessonFromApi(
+      await apiRequest(
+        "/lessons/" + encodeURIComponent(requireId(lessonId)),
+        {
+          token,
+          messages: {
+            403: "Todavía no tenés acceso al módulo de esta clase.",
+            404: "Esta clase no está disponible.",
+          },
+        }
+      )
     );
   },
 

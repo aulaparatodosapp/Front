@@ -12,6 +12,7 @@ import type { Course, Enrollment, CourseLevel } from "@/types";
 import type { CourseEnrollment } from "@/types/enrollment";
 import EnrolledCourseCard from "@/components/student/EnrolledCourseCard";
 import LessonList from "@/components/student/LessonList";
+import ModuleLessons from "@/components/student/ModuleLessons";
 
 interface EnrolledCourse {
   course: Course;
@@ -147,6 +148,12 @@ export default function MyCoursesPage() {
 
         if (!cancelled) {
           setEnrolledCourses(result);
+
+          // Al volver desde una clase se reabre el curso
+          const courseId = new URLSearchParams(window.location.search).get("curso");
+          setOpenCourse(
+            result.find((item) => item.course.id === courseId) ?? null
+          );
         }
       } catch (err) {
         if (!cancelled) {
@@ -315,7 +322,10 @@ export default function MyCoursesPage() {
 
                 <button
                   type="button"
-                  onClick={() => setOpenCourse(null)}
+                  onClick={() => {
+                    setOpenCourse(null);
+                    window.history.replaceState(null, "", "/dashboard/cursos");
+                  }}
                   aria-label="Cerrar"
                   className="text-2xl text-slate-500 hover:text-slate-900"
                 >
@@ -354,6 +364,14 @@ export default function MyCoursesPage() {
                             ? "Rechazado"
                             : "Pendiente"}
                       </span>
+
+                      {openCourse.enrollment.status === "approved" &&
+                        access.status === "approved" && (
+                          <ModuleLessons
+                            moduleId={access.moduleId}
+                            courseId={openCourse.course.id}
+                          />
+                        )}
                     </div>
                   ))}
 
@@ -365,11 +383,6 @@ export default function MyCoursesPage() {
                 )}
               </div>
 
-              <p className="mt-4 border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
-                Aquí puedes consultar los permisos de tus
-                módulos. El contenido educativo todavía no
-                está disponible desde esta sección.
-              </p>
             </div>
           </div>
         ) : (
