@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { AUTH_MOCK } from "@/config/api";
@@ -61,121 +60,144 @@ export default function MyCoursesPage() {
     isLoading: authLoading,
   } = useAuth();
 
-  const [enrolledCourses, setEnrolledCourses] =
-    useState<EnrolledCourse[]>([]);
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-
-  const [openCourse, setOpenCourse] =
-    useState<EnrolledCourse | null>(null);
-
   const userId = user?.id;
 
+  const request = useMemo(
+    () => ({ userId, token, authLoading, retry }),
+    [userId, token, authLoading, retry]
+  );
+
+  const [result, setResult] = useState<{
+    request: typeof request;
+    items: EnrolledCourse[];
+    error: string | null;
+  } | null>(null);
+
+  const [opened, setOpened] = useState<{
+    request: typeof request;
+    item: EnrolledCourse;
+  } | null>(null);
+
+  const current = result?.request === request ? result : null;
+  const enrolledCourses = current?.items ?? [];
+  const loading = !current;
+  const error = current?.error ?? null;
+
+  const openCourse =
+    opened?.request === request ? opened.item : null;
+
+  function setOpenCourse(item: EnrolledCourse | null) {
+    setOpened(item ? { request, item } : null);
+  }
+
   useEffect(() => {
+    const { userId, token, authLoading } = request;
+
     if (authLoading) return;
 
     let cancelled = false;
 
-    setLoading(true);
-    setError(null);
-    setEnrolledCourses([]);
-    setOpenCourse(null);
-
-    async function loadEnrollments() {
-      try {
-        if (!userId) {
-          throw new Error(
-            "Debes iniciar sesión para consultar tus cursos."
-          );
-        }
-
-        if (AUTH_MOCK) {
-          const [courses, enrollments] = await Promise.all([
-            studentService.getCourses(),
-            studentService.getEnrollments(userId),
-          ]);
-
-          const result: EnrolledCourse[] = [];
-
-          for (const enrollment of enrollments) {
-            const course = courses.find(
-              (c) => c.id === enrollment.courseId
-            );
-
-            if (course) {
-              result.push({ course, enrollment });
-            }
-          }
-
-          if (!cancelled) {
-            setEnrolledCourses(result);
-          }
-
-          return;
-        }
-
-        if (!token) {
-          throw new Error(
-            "Tu sesión no está disponible. Inicia sesión nuevamente."
-          );
-        }
-
-        const result: EnrolledCourse[] = [];
-        let page = 1;
-        let totalPages = 1;
-
-        do {
-          const response =
-            await enrollmentService.getMyEnrollments(
-              token,
-              { page, limit: 10 }
-            );
-
-          if (cancelled) return;
-
-          for (const enrollment of response.data) {
-            result.push({
-              enrollment,
-              course: mapEnrollmentCourse(enrollment),
-            });
-          }
-
-          totalPages = response.meta.totalPages;
-          page += 1;
-        } while (page <= totalPages);
-
-        if (!cancelled) {
-          setEnrolledCourses(result);
-
-          // Al volver desde una clase se reabre el curso
-          const courseId = new URLSearchParams(window.location.search).get("curso");
-          setOpenCourse(
-            result.find((item) => item.course.id === courseId) ?? null
-          );
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "No se pudieron cargar tus inscripciones."
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+    async function loadEnrollments(): Promise<EnrolledCourse[]> {
+      if (!userId) {
+        throw new Error(
+          "Debes iniciar sesión para consultar tus cursos."
+        );
       }
+
+      if (AUTH_MOCK) {
+        const [courses, enrollments] = await Promise.all([
+          studentService.getCourses(),
+          studentService.getEnrollments(userId),
+        ]);
+
+        const items: EnrolledCourse[] = [];
+
+        for (const enrollment of enrollments) {
+          const course = courses.find(
+            (c) => c.id === enrollment.courseId
+          );
+
+          if (course) {
+            items.push({ course, enrollment });
+          }
+        }
+
+        return items;
+      }
+
+      if (!token) {
+        throw new Error(
+          "Tu sesión no está disponible. Inicia sesión nuevamente."
+        );
+      }
+
+      const items: EnrolledCourse[] = [];
+      let page = 1;
+      let totalPages = 1;
+
+      do {
+        const response =
+          await enrollmentService.getMyEnrollments(
+            token,
+            { page, limit: 10 }
+          );
+
+        if (cancelled) return [];
+
+        for (const enrollment of response.data) {
+          items.push({
+            enrollment,
+            course: mapEnrollmentCourse(enrollment),
+          });
+        }
+
+        totalPages = response.meta.totalPages;
+        page += 1;
+      } while (page <= totalPages);
+
+      return items;
     }
 
-    void loadEnrollments();
+    void loadEnrollments()
+      .then((items) => {
+        if (cancelled) return;
+
+        setResult({
+          request,
+          items,
+          error: null,
+        });
+
+        if (!AUTH_MOCK) {
+          const courseId = new URLSearchParams(
+            window.location.search
+          ).get("curso");
+
+          const item = items.find(
+            (entry) => entry.course.id === courseId
+          );
+
+          setOpened(item ? { request, item } : null);
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setResult({
+            request,
+            items: [],
+            error:
+              err instanceof Error
+                ? err.message
+                : "No se pudieron cargar tus inscripciones.",
+          });
+        }
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [userId, token, authLoading, retry]);
+  }, [request]);
 
   const pendingCount = enrolledCourses.filter(
     ({ enrollment }) =>
@@ -245,6 +267,7 @@ export default function MyCoursesPage() {
                 <p className="text-sm text-slate-500">
                   Total de inscripciones
                 </p>
+
                 <p className="mt-1 text-2xl font-bold text-slate-900">
                   {enrolledCourses.length}
                 </p>
@@ -254,6 +277,7 @@ export default function MyCoursesPage() {
                 <p className="text-sm text-amber-800">
                   Pendientes
                 </p>
+
                 <p className="mt-1 text-2xl font-bold text-amber-800">
                   {pendingCount}
                 </p>
@@ -263,6 +287,7 @@ export default function MyCoursesPage() {
                 <p className="text-sm text-green-800">
                   Aprobadas
                 </p>
+
                 <p className="mt-1 text-2xl font-bold text-green-800">
                   {approvedCount}
                 </p>
@@ -315,6 +340,7 @@ export default function MyCoursesPage() {
                   >
                     {openCourse.course.nombre}
                   </h2>
+
                   <p className="text-sm text-slate-500">
                     Módulos de tu inscripción
                   </p>
@@ -324,7 +350,12 @@ export default function MyCoursesPage() {
                   type="button"
                   onClick={() => {
                     setOpenCourse(null);
-                    window.history.replaceState(null, "", "/dashboard/cursos");
+
+                    window.history.replaceState(
+                      null,
+                      "",
+                      "/dashboard/cursos"
+                    );
                   }}
                   aria-label="Cerrar"
                   className="text-2xl text-slate-500 hover:text-slate-900"
@@ -375,14 +406,12 @@ export default function MyCoursesPage() {
                     </div>
                   ))}
 
-                {openCourse.enrollment.moduleAccesses.length ===
-                  0 && (
+                {openCourse.enrollment.moduleAccesses.length === 0 && (
                   <p className="p-4 text-center text-sm text-slate-500">
                     No hay módulos asociados a esta inscripción.
                   </p>
                 )}
               </div>
-
             </div>
           </div>
         ) : (
