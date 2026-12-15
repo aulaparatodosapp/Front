@@ -67,6 +67,7 @@ export interface CourseEnrollment {
   approvedAt: string | null;
   certificateGeneratedAt: string | null;
   canceledAt: string | null;
+  canceledBy: string | null;
   updatedAt: string;
   user: EnrollmentUser;
   course: EnrollmentCourse;

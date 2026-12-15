@@ -120,7 +120,12 @@ export default function EnrollButton({
             (e) => e.courseId === courseId
           );
 
-          if (existing) {
+          // Si la canceló el propio alumno, puede volver a pedirla
+          const canReapply =
+            existing?.status === "canceled" &&
+            existing.canceledBy === userId;
+
+          if (existing && !canReapply) {
             setStatus(existing.status);
             return;
           }

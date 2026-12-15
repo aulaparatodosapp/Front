@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
+import { enrollmentService } from "@/services/enrollment/enrollmentService";
 import { progressService } from "@/services/progress/progressService";
 import type { CourseProgress } from "@/types/progress";
 import type { Course, Enrollment } from "@/types";
@@ -20,6 +22,8 @@ interface Props {
   course: Course;
   enrollment: Enrollment | CourseEnrollment;
   onOpen: () => void;
+  /** Se canceló la solicitud: hay que volver a consultar las inscripciones */
+  onCancelled: () => void;
 }
 
 interface ProgressResult {
@@ -46,8 +50,11 @@ export default function EnrolledCourseCard({
   course,
   enrollment,
   onOpen,
+  onCancelled,
 }: Props) {
   const { token, user } = useAuth();
+  const { notify } = useToast();
+  const [cancelling, setCancelling] = useState(false);
 
   const [progressResult, setProgressResult] =
     useState<ProgressResult | null>(null);
@@ -114,6 +121,32 @@ export default function EnrolledCourseCard({
       : null;
 
   const progress = currentProgress?.data;
+
+  async function cancelRequest() {
+    if (!token) return;
+
+    const question = `¿Cancelar tu solicitud de inscripción en «${course.nombre}»?`;
+
+    if (!window.confirm(question)) return;
+
+    setCancelling(true);
+
+    try {
+      await enrollmentService.cancel(enrollment.id, token);
+      notify("Solicitud cancelada. El cupo quedó libre.", "success");
+    } catch (error) {
+      notify(
+        error instanceof Error
+          ? error.message
+          : "No se pudo cancelar la solicitud.",
+        "error"
+      );
+    } finally {
+      setCancelling(false);
+      // También ante un error: el estado puede haber cambiado en el servidor
+      onCancelled();
+    }
+  }
 
   return (
     <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-lg">
@@ -241,7 +274,15 @@ export default function EnrolledCourseCard({
 
               {enrollment.status === "canceled" && (
                 <p>
-                  Tu inscripción ha sido cancelada.
+                  Tu inscripción ha sido cancelada.{" "}
+                  {enrollment.canceledBy === user?.id && (
+                    <Link
+                      href={`/cursos/${enrollment.courseId}`}
+                      className="font-semibold underline"
+                    >
+                      Volver a solicitarla
+                    </Link>
+                  )}
                 </p>
               )}
 
@@ -292,6 +333,17 @@ export default function EnrolledCourseCard({
               Ver certificado
             </Link>
           )}
+
+        {isApiEnrollment && enrollment.status === "pending" && (
+          <button
+            type="button"
+            onClick={() => void cancelRequest()}
+            disabled={cancelling}
+            className="mt-4 border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {cancelling ? "Cancelando..." : "Cancelar solicitud"}
+          </button>
+        )}
 
         <button
           type="button"
