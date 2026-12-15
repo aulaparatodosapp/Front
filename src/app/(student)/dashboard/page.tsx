@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { AUTH_MOCK } from "@/config/api";
@@ -18,93 +17,100 @@ export default function DashboardPage() {
     isLoading: authLoading,
   } = useAuth();
 
-  const [enrollments, setEnrollments] = useState<
-    (Enrollment | CourseEnrollment)[]
-  >([]);
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-
   const userId = user?.id;
 
+  const request = useMemo(
+    () => ({ userId, token, authLoading, retry }),
+    [userId, token, authLoading, retry]
+  );
+
+  const [result, setResult] = useState<{
+    request: typeof request;
+    enrollments: (Enrollment | CourseEnrollment)[];
+    error: string | null;
+  } | null>(null);
+
+  const current = result?.request === request ? result : null;
+  const enrollments = current?.enrollments ?? [];
+  const loading = !current;
+  const error = current?.error ?? null;
+
   useEffect(() => {
+    const { userId, token, authLoading } = request;
+
     if (authLoading) return;
 
     let cancelled = false;
 
-    setLoading(true);
-    setError(null);
-    setEnrollments([]);
-
-    async function loadEnrollments() {
-      try {
-        if (!userId) {
-          throw new Error(
-            "Debes iniciar sesión para consultar tus datos."
-          );
-        }
-
-        if (AUTH_MOCK) {
-          const result =
-            await studentService.getEnrollments(userId);
-
-          if (!cancelled) {
-            setEnrollments(result);
-          }
-
-          return;
-        }
-
-        if (!token) {
-          throw new Error(
-            "Tu sesión no está disponible. Inicia sesión nuevamente."
-          );
-        }
-
-        const result: CourseEnrollment[] = [];
-        let page = 1;
-        let totalPages = 1;
-
-        do {
-          const response =
-            await enrollmentService.getMyEnrollments(
-              token,
-              { page, limit: 10 }
-            );
-
-          if (cancelled) return;
-
-          result.push(...response.data);
-
-          totalPages = response.meta.totalPages;
-          page += 1;
-        } while (page <= totalPages);
-
-        if (!cancelled) {
-          setEnrollments(result);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "No se pudieron cargar tus inscripciones."
-          );
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
+    async function loadEnrollments(): Promise<
+      (Enrollment | CourseEnrollment)[]
+    > {
+      if (!userId) {
+        throw new Error(
+          "Debes iniciar sesión para consultar tus datos."
+        );
       }
+
+      if (AUTH_MOCK) {
+        return studentService.getEnrollments(userId);
+      }
+
+      if (!token) {
+        throw new Error(
+          "Tu sesión no está disponible. Inicia sesión nuevamente."
+        );
+      }
+
+      const enrollments: CourseEnrollment[] = [];
+      let page = 1;
+      let totalPages = 1;
+
+      do {
+        const response =
+          await enrollmentService.getMyEnrollments(
+            token,
+            { page, limit: 10 }
+          );
+
+        if (cancelled) return [];
+
+        enrollments.push(...response.data);
+
+        totalPages = response.meta.totalPages;
+        page += 1;
+      } while (page <= totalPages);
+
+      return enrollments;
     }
 
-    void loadEnrollments();
+    void loadEnrollments()
+      .then((enrollments) => {
+        if (!cancelled) {
+          setResult({
+            request,
+            enrollments,
+            error: null,
+          });
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setResult({
+            request,
+            enrollments: [],
+            error:
+              err instanceof Error
+                ? err.message
+                : "No se pudieron cargar tus inscripciones.",
+          });
+        }
+      });
 
     return () => {
       cancelled = true;
     };
-  }, [userId, token, authLoading, retry]);
+  }, [request]);
 
   if (authLoading) {
     return (

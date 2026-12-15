@@ -1,10 +1,17 @@
+"use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
+import { progressService } from "@/services/progress/progressService";
+import type { CourseProgress } from "@/types/progress";
 import type { Course, Enrollment } from "@/types";
+
 import type {
   CourseEnrollment,
   ApiEnrollmentStatus,
 } from "@/types/enrollment";
+
 import { obtenerImagenCurso } from "@/lib/courseImage";
 import { LevelBadge, StatusBadge } from "./Badges";
 import CourseCover from "./CourseCover";
@@ -13,6 +20,12 @@ interface Props {
   course: Course;
   enrollment: Enrollment | CourseEnrollment;
   onOpen: () => void;
+}
+
+interface ProgressResult {
+  key: string;
+  data?: CourseProgress;
+  error?: string;
 }
 
 const statusLabels: Record<ApiEnrollmentStatus, string> = {
@@ -34,6 +47,13 @@ export default function EnrolledCourseCard({
   enrollment,
   onOpen,
 }: Props) {
+  const { token, user } = useAuth();
+
+  const [progressResult, setProgressResult] =
+    useState<ProgressResult | null>(null);
+
+  const [retry, setRetry] = useState(0);
+
   const isApiEnrollment = "moduleAccesses" in enrollment;
 
   const approvedModules = isApiEnrollment
@@ -46,14 +66,54 @@ export default function EnrolledCourseCard({
     ? enrollment.moduleAccesses.length
     : 0;
 
-  const accessPercentage =
-    totalModules > 0
-      ? (approvedModules / totalModules) * 100
-      : 0;
-
   const canAccess = isApiEnrollment
     ? enrollment.status === "approved" && approvedModules > 0
     : enrollment.status !== "Pendiente";
+
+  const shouldLoadProgress =
+    isApiEnrollment && enrollment.status === "approved";
+
+  const progressKey =
+    `${course.id}:${enrollment.id}:${token}:${user?.hasPremiumAccess}:${retry}`;
+
+  useEffect(() => {
+    if (!shouldLoadProgress || !token) return;
+
+    let cancelled = false;
+
+    progressService
+      .getCourseProgress(course.id, token)
+      .then((data) => {
+        if (!cancelled) {
+          setProgressResult({
+            key: progressKey,
+            data,
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setProgressResult({
+            key: progressKey,
+            error:
+              error instanceof Error
+                ? error.message
+                : "No se pudo cargar el progreso.",
+          });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [course.id, token, shouldLoadProgress, progressKey]);
+
+  const currentProgress =
+    progressResult?.key === progressKey
+      ? progressResult
+      : null;
+
+  const progress = currentProgress?.data;
 
   return (
     <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-lg">
@@ -94,20 +154,65 @@ export default function EnrolledCourseCard({
         {isApiEnrollment ? (
           <>
             {totalModules > 0 && (
-              <div className="mt-4">
-                <div className="mb-1 flex justify-between gap-2 text-xs text-slate-500">
-                  <span>Módulos autorizados</span>
-                  <span>
-                    {approvedModules} de {totalModules}
-                  </span>
-                </div>
+              <p className="mt-4 text-sm text-slate-600">
+                Módulos autorizados:{" "}
+                <strong>
+                  {approvedModules} de {totalModules}
+                </strong>
+              </p>
+            )}
 
-                <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                  <div
-                    className="h-full rounded-full bg-green-600"
-                    style={{ width: `${accessPercentage}%` }}
-                  />
-                </div>
+            {shouldLoadProgress && (
+              <div className="mt-4 space-y-2">
+                {progress ? (
+                  <>
+                    <div className="flex justify-between gap-2 text-sm font-semibold text-slate-700">
+                      <span>Progreso del curso</span>
+
+                      <span>
+                        {progress.porcentajeProgreso}%
+                      </span>
+                    </div>
+
+                    <progress
+                      max={100}
+                      value={progress.porcentajeProgreso}
+                      aria-label={`Progreso de ${course.nombre}`}
+                      className="h-2 w-full accent-green-600"
+                    />
+
+                    <p className="text-xs text-slate-500">
+                      {progress.clasesCompletadas} de{" "}
+                      {progress.clasesAccesibles} clases accesibles
+                      completadas
+                    </p>
+
+                    {progress.clasesBloqueadas > 0 && (
+                      <p className="text-xs text-slate-500">
+                        Clases bloqueadas:{" "}
+                        {progress.clasesBloqueadas}
+                      </p>
+                    )}
+                  </>
+                ) : currentProgress?.error ? (
+                  <div className="text-sm text-amber-700">
+                    <p>No se pudo consultar el progreso.</p>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRetry((value) => value + 1)
+                      }
+                      className="font-semibold underline"
+                    >
+                      Reintentar
+                    </button>
+                  </div>
+                ) : (
+                  <p role="status" className="text-xs text-slate-500">
+                    Consultando progreso...
+                  </p>
+                )}
               </div>
             )}
 
@@ -135,7 +240,9 @@ export default function EnrolledCourseCard({
               )}
 
               {enrollment.status === "canceled" && (
-                <p>Tu inscripción ha sido cancelada.</p>
+                <p>
+                  Tu inscripción ha sido cancelada.
+                </p>
               )}
 
               {enrollment.courseStatus === "approved" && (
@@ -153,7 +260,9 @@ export default function EnrolledCourseCard({
               {enrollment.finalScore !== null && (
                 <p>
                   Calificación final:{" "}
-                  <strong>{enrollment.finalScore}/100</strong>
+                  <strong>
+                    {enrollment.finalScore}/100
+                  </strong>
                 </p>
               )}
             </div>
@@ -165,23 +274,24 @@ export default function EnrolledCourseCard({
               <span>{enrollment.progress}%</span>
             </div>
 
-            <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-slate-900"
-                style={{ width: `${enrollment.progress}%` }}
-              />
-            </div>
+            <progress
+              max={100}
+              value={enrollment.progress}
+              aria-label="Progreso del curso"
+              className="h-2 w-full accent-slate-900"
+            />
           </div>
         )}
 
-        {isApiEnrollment && enrollment.courseStatus === "approved" && (
-          <Link
-            href={`/cursos/${enrollment.courseId}/certificado`}
-            className="mt-4 bg-green-700 px-3 py-2 text-center text-sm font-semibold text-white transition hover:bg-green-800"
-          >
-            Ver certificado
-          </Link>
-        )}
+        {isApiEnrollment &&
+          enrollment.courseStatus === "approved" && (
+            <Link
+              href={`/cursos/${enrollment.courseId}/certificado`}
+              className="mt-4 bg-green-700 px-3 py-2 text-center text-sm font-semibold text-white transition hover:bg-green-800"
+            >
+              Ver certificado
+            </Link>
+          )}
 
         <button
           type="button"

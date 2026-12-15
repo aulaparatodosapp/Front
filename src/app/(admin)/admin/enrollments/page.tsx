@@ -1,7 +1,6 @@
-
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { AUTH_MOCK } from "@/config/api";
@@ -48,7 +47,11 @@ const dangerStyle = "border border-red-300 text-red-700 hover:bg-red-50";
 
 const statusActions: Record<ApiEnrollmentStatus, StatusAction[]> = {
   pending: [
-    { label: "Aprobar", status: "approved", style: approveStyle },
+    {
+      label: "Aprobar",
+      status: "approved",
+      style: approveStyle,
+    },
     {
       label: "Rechazar",
       status: "rejected",
@@ -65,8 +68,20 @@ const statusActions: Record<ApiEnrollmentStatus, StatusAction[]> = {
         "¿Cancelar esta inscripción? El estudiante perderá el acceso y se liberará el cupo.",
     },
   ],
-  rejected: [{ label: "Reactivar", status: "approved", style: approveStyle }],
-  canceled: [{ label: "Reactivar", status: "approved", style: approveStyle }],
+  rejected: [
+    {
+      label: "Reactivar",
+      status: "approved",
+      style: approveStyle,
+    },
+  ],
+  canceled: [
+    {
+      label: "Reactivar",
+      status: "approved",
+      style: approveStyle,
+    },
+  ],
 };
 
 const actionStyle =
@@ -82,59 +97,95 @@ export default function EnrollmentsPage() {
   const { token, isLoading: authLoading } = useAuth();
   const { notify } = useToast();
 
-  const [enrollments, setEnrollments] = useState<CourseEnrollment[]>([]);
-  const [courses, setCourses] = useState<Course[]>([]);
-
   const [status, setStatus] = useState<ApiEnrollmentStatus | "">("");
   const [courseId, setCourseId] = useState("");
-
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [total, setTotal] = useState(0);
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [coursesError, setCoursesError] = useState("");
   const [retry, setRetry] = useState(0);
   const [saving, setSaving] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
+  const coursesRequest = useMemo(
+    () => ({ token, authLoading, retry }),
+    [token, authLoading, retry]
+  );
+
+  const enrollmentsRequest = useMemo(
+    () => ({ token, authLoading, page, status, courseId, retry }),
+    [token, authLoading, page, status, courseId, retry]
+  );
+
+  const [coursesResult, setCoursesResult] = useState<{
+    request: typeof coursesRequest;
+    courses: Course[];
+    error: string;
+  } | null>(null);
+
+  const [enrollmentsResult, setEnrollmentsResult] = useState<{
+    request: typeof enrollmentsRequest;
+    enrollments: CourseEnrollment[];
+    total: number;
+    totalPages: number;
+    error: string;
+  } | null>(null);
+
+  const currentCourses =
+    coursesResult?.request === coursesRequest
+      ? coursesResult
+      : null;
+
+  const currentEnrollments =
+    enrollmentsResult?.request === enrollmentsRequest
+      ? enrollmentsResult
+      : null;
+
+  const courses = currentCourses?.courses ?? [];
+  const coursesError = currentCourses?.error ?? "";
+  const enrollments = currentEnrollments?.enrollments ?? [];
+  const total = currentEnrollments?.total ?? 0;
+  const totalPages = currentEnrollments?.totalPages ?? 1;
+  const error = currentEnrollments?.error ?? "";
+  const loading = !AUTH_MOCK && !!token && !currentEnrollments;
+
   useEffect(() => {
+    const { authLoading, token } = coursesRequest;
+
     if (authLoading || AUTH_MOCK || !token) return;
 
     let cancelled = false;
 
-    setCoursesError("");
-
     courseService
       .listAdmin(token)
       .then((result) => {
-        if (!cancelled) setCourses(result);
+        if (!cancelled) {
+          setCoursesResult({
+            request: coursesRequest,
+            courses: result,
+            error: "",
+          });
+        }
       })
       .catch(() => {
         if (!cancelled) {
-          setCoursesError("No se pudieron cargar los filtros de cursos.");
+          setCoursesResult({
+            request: coursesRequest,
+            courses: [],
+            error: "No se pudieron cargar los filtros de cursos.",
+          });
         }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [authLoading, token, retry]);
+  }, [coursesRequest]);
 
   useEffect(() => {
-    if (authLoading) return;
+    const { authLoading, token, page, status, courseId } =
+      enrollmentsRequest;
 
-    if (AUTH_MOCK || !token) {
-      setLoading(false);
-      return;
-    }
+    if (authLoading || AUTH_MOCK || !token) return;
 
     let cancelled = false;
-
-    setLoading(true);
-    setError("");
-    setEnrollments([]);
 
     enrollmentService
       .getAll(token, {
@@ -144,40 +195,51 @@ export default function EnrollmentsPage() {
         courseId: courseId || undefined,
       })
       .then((response) => {
-        if (cancelled) return;
-
-        setEnrollments(response.data);
-        setTotal(response.meta.total);
-        setTotalPages(Math.max(1, response.meta.totalPages));
-      })
-      .catch((err) => {
         if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "No se pudieron cargar las inscripciones."
-          );
+          setEnrollmentsResult({
+            request: enrollmentsRequest,
+            enrollments: response.data,
+            total: response.meta.total,
+            totalPages: Math.max(1, response.meta.totalPages),
+            error: "",
+          });
         }
       })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setEnrollmentsResult({
+            request: enrollmentsRequest,
+            enrollments: [],
+            total: 0,
+            totalPages: 1,
+            error:
+              err instanceof Error
+                ? err.message
+                : "No se pudieron cargar las inscripciones.",
+          });
+        }
       });
 
     return () => {
       cancelled = true;
     };
-  }, [authLoading, token, page, status, courseId, retry]);
+  }, [enrollmentsRequest]);
 
-  // Reemplaza la fila modificada y actualiza los cupos en las del mismo curso
   function applyUpdate(updated: CourseEnrollment) {
-    setEnrollments((list) =>
-      list.map((item) => {
-        if (item.id === updated.id) return updated;
-        return item.courseId === updated.courseId
-          ? { ...item, course: updated.course }
-          : item;
-      })
-    );
+    setEnrollmentsResult((previous) => {
+      if (previous?.request !== enrollmentsRequest) return previous;
+
+      return {
+        ...previous,
+        enrollments: previous.enrollments.map((item) => {
+          if (item.id === updated.id) return updated;
+
+          return item.courseId === updated.courseId
+            ? { ...item, course: updated.course }
+            : item;
+        }),
+      };
+    });
   }
 
   async function save(
@@ -202,11 +264,20 @@ export default function EnrollmentsPage() {
   }
 
   function changeStatus(id: string, action: StatusAction) {
-    if (!token || (action.confirm && !window.confirm(action.confirm))) return;
+    if (
+      !token ||
+      (action.confirm && !window.confirm(action.confirm))
+    ) {
+      return;
+    }
 
     void save(
       () =>
-        enrollmentService.updateStatus(id, { status: action.status }, token),
+        enrollmentService.updateStatus(
+          id,
+          { status: action.status },
+          token
+        ),
       "Inscripción actualizada."
     );
   }
@@ -232,11 +303,15 @@ export default function EnrollmentsPage() {
     );
   }
 
-  function changeCourseStatus(id: string, payload: UpdateCourseStatusPayload) {
+  function changeCourseStatus(
+    id: string,
+    payload: UpdateCourseStatusPayload
+  ) {
     if (!token) return;
 
     void save(
-      () => enrollmentService.updateCourseStatus(id, payload, token),
+      () =>
+        enrollmentService.updateCourseStatus(id, payload, token),
       "Estado académico actualizado."
     );
   }
@@ -411,153 +486,168 @@ export default function EnrollmentsPage() {
                     const closed =
                       enrollment.status === "rejected" ||
                       enrollment.status === "canceled";
+
                     const open = openId === enrollment.id;
 
                     return (
                       <Fragment key={enrollment.id}>
-                      <tr className="transition hover:bg-slate-50">
-                        <td className="px-4 py-4">
-                          <p className="font-semibold text-slate-800">
-                            {enrollment.user
-                              ? `${enrollment.user.name} ${enrollment.user.lastName ?? ""}`
-                              : "Estudiante no informado"}
-                          </p>
-
-                          <p className="mt-1 text-xs text-slate-500">
-                            {enrollment.user?.email}
-                          </p>
-                        </td>
-
-                        <td className="px-4 py-4 text-slate-700">
-                          {enrollment.course?.titulo ??
-                            "Curso no informado"}
-
-                          {enrollment.course && (
-                            <p className="mt-1 text-xs text-slate-500">
-                              Cupos disponibles:{" "}
-                              {enrollment.course.cuposDisponibles}
+                        <tr className="transition hover:bg-slate-50">
+                          <td className="px-4 py-4">
+                            <p className="font-semibold text-slate-800">
+                              {enrollment.user
+                                ? `${enrollment.user.name} ${enrollment.user.lastName ?? ""}`
+                                : "Estudiante no informado"}
                             </p>
-                          )}
-                        </td>
 
-                        <td className="whitespace-nowrap px-4 py-4 text-slate-600">
-                          {new Date(
-                            enrollment.enrolledAt
-                          ).toLocaleDateString("es-EC")}
-                        </td>
+                            <p className="mt-1 text-xs text-slate-500">
+                              {enrollment.user?.email}
+                            </p>
+                          </td>
 
-                        <td className="px-4 py-4">
-                          <span
-                            className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${statusColors[enrollment.status]}`}
-                          >
-                            {statusLabels[enrollment.status]}
-                          </span>
-                        </td>
+                          <td className="px-4 py-4 text-slate-700">
+                            {enrollment.course?.titulo ??
+                              "Curso no informado"}
 
-                        <td className="px-4 py-4 text-slate-700">
-                          {academicLabels[enrollment.courseStatus]}
-                          <AcademicActions
-                            enrollment={enrollment}
-                            saving={saving}
-                            onChange={(payload) =>
-                              changeCourseStatus(enrollment.id, payload)
-                            }
-                          />
-                        </td>
-
-                        <td className="px-4 py-4 text-slate-700">
-                          {approvedModules} de{" "}
-                          {enrollment.moduleAccesses.length}
-
-                          {enrollment.moduleAccesses.length > 0 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setOpenId(open ? null : enrollment.id)
-                              }
-                              aria-expanded={open}
-                              className="mt-1 block text-xs font-semibold text-blue-700 hover:underline"
-                            >
-                              {open ? "Ocultar módulos" : "Ver módulos"}
-                            </button>
-                          )}
-                        </td>
-
-                        <td className="px-4 py-4">
-                          <div className="flex gap-2">
-                            {statusActions[enrollment.status].map((action) => (
-                              <button
-                                key={action.label}
-                                type="button"
-                                disabled={saving}
-                                onClick={() =>
-                                  changeStatus(enrollment.id, action)
-                                }
-                                className={`${actionStyle} ${action.style}`}
-                              >
-                                {action.label}
-                              </button>
-                            ))}
-                          </div>
-                        </td>
-                      </tr>
-
-                      {open && (
-                        <tr className="bg-slate-50">
-                          <td colSpan={7} className="px-4 py-3">
-                            <ul className="space-y-2">
-                              {[...enrollment.moduleAccesses]
-                                .sort(
-                                  (a, b) =>
-                                    (a.module?.orden ?? 0) -
-                                    (b.module?.orden ?? 0)
-                                )
-                                .map((access) => (
-                                  <li
-                                    key={access.id}
-                                    className="flex flex-wrap items-center gap-3"
-                                  >
-                                    <span className="font-semibold text-slate-800">
-                                      {access.module?.titulo ?? "Módulo"}
-                                    </span>
-                                    <span className="text-xs text-slate-500">
-                                      {moduleLabels[access.status]}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      disabled={saving || closed}
-                                      onClick={() =>
-                                        changeModule(
-                                          enrollment.id,
-                                          access.moduleId,
-                                          access.status === "approved"
-                                            ? "rejected"
-                                            : "approved"
-                                        )
-                                      }
-                                      className={`${actionStyle} ${
-                                        access.status === "approved"
-                                          ? dangerStyle
-                                          : approveStyle
-                                      }`}
-                                    >
-                                      {access.status === "approved"
-                                        ? "Revocar"
-                                        : "Autorizar"}
-                                    </button>
-                                  </li>
-                                ))}
-                            </ul>
-
-                            {enrollment.status === "pending" && (
-                              <p className="mt-2 text-xs text-slate-500">
-                                Autorizar un módulo también aprueba la
-                                inscripción.
+                            {enrollment.course && (
+                              <p className="mt-1 text-xs text-slate-500">
+                                Cupos disponibles:{" "}
+                                {enrollment.course.cuposDisponibles}
                               </p>
                             )}
                           </td>
+
+                          <td className="whitespace-nowrap px-4 py-4 text-slate-600">
+                            {new Date(
+                              enrollment.enrolledAt
+                            ).toLocaleDateString("es-EC")}
+                          </td>
+
+                          <td className="px-4 py-4">
+                            <span
+                              className={`inline-block rounded-full px-3 py-1 text-xs font-semibold ${statusColors[enrollment.status]}`}
+                            >
+                              {statusLabels[enrollment.status]}
+                            </span>
+                          </td>
+
+                          <td className="px-4 py-4 text-slate-700">
+                            {academicLabels[enrollment.courseStatus]}
+
+                            <AcademicActions
+                              enrollment={enrollment}
+                              saving={saving}
+                              onChange={(payload) =>
+                                changeCourseStatus(
+                                  enrollment.id,
+                                  payload
+                                )
+                              }
+                            />
+                          </td>
+
+                          <td className="px-4 py-4 text-slate-700">
+                            {approvedModules} de{" "}
+                            {enrollment.moduleAccesses.length}
+
+                            {enrollment.moduleAccesses.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setOpenId(open ? null : enrollment.id)
+                                }
+                                aria-expanded={open}
+                                className="mt-1 block text-xs font-semibold text-blue-700 hover:underline"
+                              >
+                                {open
+                                  ? "Ocultar módulos"
+                                  : "Ver módulos"}
+                              </button>
+                            )}
+                          </td>
+
+                          <td className="px-4 py-4">
+                            <div className="flex gap-2">
+                              {statusActions[enrollment.status].map(
+                                (action) => (
+                                  <button
+                                    key={action.label}
+                                    type="button"
+                                    disabled={saving}
+                                    onClick={() =>
+                                      changeStatus(
+                                        enrollment.id,
+                                        action
+                                      )
+                                    }
+                                    className={`${actionStyle} ${action.style}`}
+                                  >
+                                    {action.label}
+                                  </button>
+                                )
+                              )}
+                            </div>
+                          </td>
                         </tr>
-                      )}
+
+                        {open && (
+                          <tr className="bg-slate-50">
+                            <td colSpan={7} className="px-4 py-3">
+                              <ul className="space-y-2">
+                                {[...enrollment.moduleAccesses]
+                                  .sort(
+                                    (a, b) =>
+                                      (a.module?.orden ?? 0) -
+                                      (b.module?.orden ?? 0)
+                                  )
+                                  .map((access) => (
+                                    <li
+                                      key={access.id}
+                                      className="flex flex-wrap items-center gap-3"
+                                    >
+                                      <span className="font-semibold text-slate-800">
+                                        {access.module?.titulo ??
+                                          "Módulo"}
+                                      </span>
+
+                                      <span className="text-xs text-slate-500">
+                                        {moduleLabels[access.status]}
+                                      </span>
+
+                                      <button
+                                        type="button"
+                                        disabled={saving || closed}
+                                        onClick={() =>
+                                          changeModule(
+                                            enrollment.id,
+                                            access.moduleId,
+                                            access.status === "approved"
+                                              ? "rejected"
+                                              : "approved"
+                                          )
+                                        }
+                                        className={`${actionStyle} ${
+                                          access.status === "approved"
+                                            ? dangerStyle
+                                            : approveStyle
+                                        }`}
+                                      >
+                                        {access.status === "approved"
+                                          ? "Revocar"
+                                          : "Autorizar"}
+                                      </button>
+                                    </li>
+                                  ))}
+                              </ul>
+
+                              {enrollment.status === "pending" && (
+                                <p className="mt-2 text-xs text-slate-500">
+                                  Autorizar un módulo también aprueba
+                                  la inscripción.
+                                </p>
+                              )}
+                            </td>
+                          </tr>
+                        )}
                       </Fragment>
                     );
                   })}
