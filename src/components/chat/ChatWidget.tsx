@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { AUTH_MOCK } from "@/config/api";
+import { chatHistory } from "@/services/chat/chatHistory";
 import { chatService, type ChatAnswer } from "@/services/chat/chatService";
 
 interface Message {
@@ -14,9 +15,10 @@ interface Message {
   failed?: boolean;
 }
 
-function Chat({ token }: { token: string }) {
+function Chat({ token, userId }: { token: string; userId: string }) {
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
+  // Solo se monta en el navegador, con la sesión ya restaurada
+  const [messages, setMessages] = useState(() => chatHistory.read<Message>(userId));
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const end = useRef<HTMLDivElement>(null);
@@ -24,6 +26,10 @@ function Chat({ token }: { token: string }) {
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
   }, [messages, sending, open]);
+
+  useEffect(() => {
+    chatHistory.save(userId, messages);
+  }, [userId, messages]);
 
   async function send(event: React.FormEvent) {
     event.preventDefault();
@@ -140,6 +146,6 @@ export default function ChatWidget() {
 
   if (AUTH_MOCK || !user || !token || pathname.startsWith("/dashboard/evaluaciones")) return null;
 
-  // Al cambiar de usuario se descarta la conversación
-  return <Chat key={user.id} token={token} />;
+  // Cada usuario tiene su propia conversación
+  return <Chat key={user.id} userId={user.id} token={token} />;
 }

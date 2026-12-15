@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import type { AuthSession, User } from "@/types";
 import { useToast } from "@/context/ToastContext";
 import { authService } from "@/services/auth/authService";
+import { chatHistory } from "@/services/chat/chatHistory";
 import { AUTH_MOCK } from "@/config/api";
 
 const STORAGE_KEY = "aula-auth-session";
@@ -80,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void authService.logout(session?.token);
     setSessionState(null);
     localStorage.removeItem(STORAGE_KEY);
+    chatHistory.clear();
     notify("Cerraste sesión correctamente.", "info");
     router.replace("/login");
   }, [session, router, notify]);
