@@ -5,24 +5,46 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import PremiumNotice from "@/components/student/PremiumNotice";
 import { useAuth } from "@/context/AuthContext";
+import { useToast } from "@/context/ToastContext";
 import { videoSource } from "@/lib/videoEmbed";
 import { courseService } from "@/services/courses/courseService";
+import { progressService } from "@/services/progress/progressService";
 import { ApiError } from "@/services/http";
 import type { CourseClass } from "@/types";
 
 interface Result {
-  /** Clase y reintento a los que corresponde */
   key: string;
   lesson?: CourseClass;
   premiumLocked?: boolean;
   error?: string;
+  completed?: boolean;
+  completedAt?: string | null;
+  progressError?: string;
 }
 
-const loadingText = <p role="status" className="text-slate-500">Cargando clase...</p>;
+const loadingText = (
+  <p role="status" className="text-slate-500">
+    Cargando clase...
+  </p>
+);
 
-function Video({ url, title }: { url: string; title: string }) {
+function Video({
+  url,
+  title,
+}: {
+  url: string;
+  title: string;
+}) {
   const video = videoSource(url);
-  if (!video) return <p className="text-sm text-slate-500">El video de esta clase no está disponible.</p>;
+
+  if (!video) {
+    return (
+      <p className="text-sm text-slate-500">
+        El video de esta clase no está disponible.
+      </p>
+    );
+  }
+
   if (video.type === "iframe") {
     return (
       <iframe
@@ -35,11 +57,24 @@ function Video({ url, title }: { url: string; title: string }) {
       />
     );
   }
+
   if (video.type === "file") {
-    return <video src={video.src} controls className="aspect-video w-full rounded-xl bg-slate-900" />;
+    return (
+      <video
+        src={video.src}
+        controls
+        className="aspect-video w-full rounded-xl bg-slate-900"
+      />
+    );
   }
+
   return (
-    <a href={video.src} target="_blank" rel="noopener noreferrer" className="inline-block text-sm font-semibold text-slate-900 underline">
+    <a
+      href={video.src}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-block text-sm font-semibold text-slate-900 underline"
+    >
       Abrir el video de la clase
     </a>
   );
@@ -47,38 +82,154 @@ function Video({ url, title }: { url: string; title: string }) {
 
 function Lesson() {
   const { token } = useAuth();
+  const { notify } = useToast();
+
   const { lessonId } = useParams<{ lessonId: string }>();
-  const courseId = useSearchParams().get("curso");
+
+  const searchParams = useSearchParams();
+  const courseId = searchParams.get("curso");
+  const moduleId = searchParams.get("modulo");
+
   const [result, setResult] = useState<Result | null>(null);
   const [retry, setRetry] = useState(0);
-  const key = `${lessonId}:${retry}`;
+  const [pending, setPending] = useState(false);
+
+  const key = `${lessonId}:${courseId}:${moduleId}:${retry}`;
 
   useEffect(() => {
     if (!token) return;
+
     let cancelled = false;
-    courseService
-      .studentLesson(lessonId, token)
-      .then((lesson) => {
-        if (!cancelled) setResult({ key, lesson });
-      })
-      .catch((e: unknown) => {
+
+    async function load() {
+      try {
+        const lesson =
+          await courseService.studentLesson(lessonId, token!);
+
+        let completed: boolean | undefined;
+        let completedAt: string | null | undefined;
+        let progressError = "";
+
+        try {
+          if (moduleId) {
+            const progress =
+              await progressService.getModuleProgress(
+                moduleId,
+                token!
+              );
+
+            const item = progress.clases.find(
+              (item) => item.lessonId === lessonId
+            );
+
+            completed = item?.completada;
+            completedAt = item?.fechaCompletada;
+          } else if (courseId) {
+            const progress =
+              await progressService.getCourseProgress(
+                courseId,
+                token!
+              );
+
+            const item = progress.modulos
+              .flatMap((module) => module.clases)
+              .find((item) => item.lessonId === lessonId);
+
+            completed = item?.completada;
+            completedAt = item?.fechaCompletada;
+          }
+        } catch {
+          progressError =
+            "No pudimos consultar el estado de finalización.";
+        }
+
+        if (!cancelled) {
+          setResult({
+            key,
+            lesson,
+            completed,
+            completedAt,
+            progressError,
+          });
+        }
+      } catch (error) {
         if (cancelled) return;
-        // El 403 también llega por módulo sin autorizar: el texto del backend los distingue
-        const premiumLocked = e instanceof ApiError && e.status === 403 && /premium/i.test(e.detail ?? "");
-        setResult({ key, premiumLocked, error: e instanceof Error ? e.message : "No pudimos cargar la clase." });
-      });
+
+        const premiumLocked =
+          error instanceof ApiError &&
+          error.status === 403 &&
+          /premium/i.test(error.detail ?? "");
+
+        setResult({
+          key,
+          premiumLocked,
+          error:
+            error instanceof Error
+              ? error.message
+              : "No pudimos cargar la clase.",
+        });
+      }
+    }
+
+    void load();
+
     return () => {
       cancelled = true;
     };
-  }, [token, lessonId, key]);
+  }, [token, lessonId, courseId, moduleId, key]);
 
   const current = result?.key === key ? result : null;
   const lesson = current?.lesson;
 
+  async function markComplete() {
+    if (!token || !lesson || pending || current?.completed) {
+      return;
+    }
+
+    setPending(true);
+
+    try {
+      const completion =
+        await progressService.completeLesson(
+          lessonId,
+          token
+        );
+
+      setResult((previous) =>
+        previous?.key === key
+          ? {
+              ...previous,
+              completed: completion.completada,
+              completedAt: completion.fechaCompletada,
+              progressError: "",
+            }
+          : previous
+      );
+
+      notify(
+        "¡Clase completada correctamente!",
+        "success"
+      );
+    } catch (error) {
+      notify(
+        error instanceof Error
+          ? error.message
+          : "No se pudo completar la clase.",
+        "error"
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     <section className="mx-auto max-w-3xl space-y-4">
       <Link
-        href={courseId ? `/dashboard/cursos?curso=${encodeURIComponent(courseId)}` : "/dashboard/cursos"}
+        href={
+          courseId
+            ? `/dashboard/cursos?curso=${encodeURIComponent(courseId)}`
+            : "/dashboard/cursos"
+        }
         className="inline-block text-sm font-semibold text-slate-600 hover:text-slate-900"
       >
         ← Volver a mis cursos
@@ -89,26 +240,96 @@ function Lesson() {
       ) : current.premiumLocked ? (
         <PremiumNotice />
       ) : !lesson ? (
-        <div role="alert" className="space-y-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
+        <div
+          role="alert"
+          className="space-y-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700"
+        >
           <p>{current.error}</p>
-          <button type="button" onClick={() => setRetry((v) => v + 1)} className="cursor-pointer font-semibold underline">
+
+          <button
+            type="button"
+            onClick={() => setRetry((value) => value + 1)}
+            className="cursor-pointer font-semibold underline"
+          >
             Reintentar
           </button>
         </div>
       ) : (
         <article className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <header>
-            <h2 className="break-words text-2xl font-bold text-slate-900">{lesson.title}</h2>
-            {lesson.description && <p className="mt-1 text-sm text-slate-500">{lesson.description}</p>}
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="break-words text-2xl font-bold text-slate-900">
+                {lesson.title}
+              </h2>
+
+              {current.completed && (
+                <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">
+                  ✓ Completada
+                </span>
+              )}
+            </div>
+
+            {lesson.description && (
+              <p className="mt-1 text-sm text-slate-500">
+                {lesson.description}
+              </p>
+            )}
           </header>
 
-          {lesson.videoUrl && <Video url={lesson.videoUrl} title={lesson.title} />}
+          {lesson.videoUrl && (
+            <Video
+              url={lesson.videoUrl}
+              title={lesson.title}
+            />
+          )}
 
-          {lesson.content && <p className="whitespace-pre-line break-words leading-7 text-slate-700">{lesson.content}</p>}
+          {lesson.content && (
+            <p className="whitespace-pre-line break-words leading-7 text-slate-700">
+              {lesson.content}
+            </p>
+          )}
 
           {!lesson.videoUrl && !lesson.content && (
-            <p className="text-sm text-slate-500">Esta clase todavía no tiene contenido cargado.</p>
+            <p className="text-sm text-slate-500">
+              Esta clase todavía no tiene contenido cargado.
+            </p>
           )}
+
+          <div className="space-y-3 border-t border-slate-200 pt-5">
+            {current.progressError && (
+              <p role="alert" className="text-sm text-amber-700">
+                {current.progressError}
+              </p>
+            )}
+
+            {current.completed ? (
+              <div className="space-y-1 border border-green-200 bg-green-50 p-4 text-green-800">
+                <p className="font-semibold">
+                  ✓ Ya completaste esta clase.
+                </p>
+
+                {current.completedAt && (
+                  <p className="text-sm">
+                    Completada el{" "}
+                    {new Date(
+                      current.completedAt
+                    ).toLocaleString("es")}
+                  </p>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => void markComplete()}
+                className="w-full cursor-pointer bg-slate-900 px-5 py-3 font-semibold text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {pending
+                  ? "Guardando progreso..."
+                  : "Marcar clase como completada"}
+              </button>
+            )}
+          </div>
         </article>
       )}
     </section>
@@ -116,7 +337,6 @@ function Lesson() {
 }
 
 export default function LessonPage() {
-  // useSearchParams requiere un límite de Suspense
   return (
     <Suspense fallback={loadingText}>
       <Lesson />
