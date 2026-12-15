@@ -1,82 +1,219 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { AUTH_MOCK } from "@/config/api";
-import { courseService } from "@/services/courses/courseService";
+import {
+  courseService,
+  lessonFromApi,
+} from "@/services/courses/courseService";
 import { enrollmentService } from "@/services/enrollment/enrollmentService";
-import { ApiError } from "@/services/http";
-import type { CourseModule } from "@/types";
+import { apiRequest, ApiError, BAD_RESPONSE } from "@/services/http";
+import type { CourseClass, CourseModule } from "@/types";
 import type { ApiEnrollmentStatus } from "@/types/enrollment";
 
 export interface OutlineModule extends CourseModule {
-  /** `locked`: sin permiso para ver las clases; `error`: no se pudieron cargar */
   access: "open" | "locked" | "error";
+  titlesAvailable: boolean;
 }
 
 export interface CourseOutline {
   modules: OutlineModule[];
-  /** Inscripción del alumno: `null` si no tiene, `undefined` si no aplica o no se pudo consultar */
   enrollment?: ApiEnrollmentStatus | null;
   error: string;
 }
 
-/**
- * Contenido visible en el detalle público de un curso. Los módulos son públicos;
- * las clases solo llegan con sesión y módulo autorizado.
- */
+async function getPublicLessons(
+  moduleId: string
+): Promise<CourseClass[]> {
+  const response = await apiRequest(
+    `/modules/${encodeURIComponent(moduleId)}/lessons/preview`
+  );
+
+  if (!Array.isArray(response)) {
+    throw new Error(BAD_RESPONSE);
+  }
+
+  return response
+    .map((item) => {
+      const lesson = lessonFromApi(item);
+
+      return {
+        id: lesson.id,
+        title: lesson.title,
+        orden: lesson.orden,
+        esPremium: lesson.esPremium,
+        contentAvailable: false,
+      };
+    })
+    .sort((a, b) => a.orden - b.orden);
+}
+
 export function useCourseOutline(courseId: string) {
   const { user, token, isLoading } = useAuth();
+
   const role = user?.role;
-  const [result, setResult] = useState<(CourseOutline & { key: string }) | null>(null);
+  const userId = user?.id;
+
   const [version, setVersion] = useState(0);
-  const key = `${courseId}:${user?.id ?? ""}`;
+
+  const request = useMemo(
+    () => ({
+      courseId,
+      userId,
+      token,
+      role,
+      isLoading,
+      version,
+    }),
+    [courseId, userId, token, role, isLoading, version]
+  );
+
+  const [result, setResult] = useState<
+    (CourseOutline & { request: typeof request }) | null
+  >(null);
 
   useEffect(() => {
+    const { courseId, token, role, isLoading } = request;
+
     if (isLoading) return;
+
     let cancelled = false;
 
-    async function lessonsOf(courseModule: CourseModule): Promise<OutlineModule> {
-      if (AUTH_MOCK) return { ...courseModule, access: "open" };
-      if (!token) return { ...courseModule, access: "locked" };
-      try {
-        const classes = await courseService.studentLessons(courseModule.id, token);
-        return { ...courseModule, classes, access: "open" };
-      } catch (e) {
-        const denied = e instanceof ApiError && (e.status === 401 || e.status === 403);
-        return { ...courseModule, access: denied ? "locked" : "error" };
-      }
-    }
-
     async function enrollmentStatus() {
-      if (AUTH_MOCK || !token || role !== "student") return undefined;
+      if (AUTH_MOCK || !token || role !== "student") {
+        return undefined;
+      }
+
       try {
-        const { data } = await enrollmentService.getMyEnrollments(token, { courseId, page: 1, limit: 1 });
-        return data.find((e) => e.courseId === courseId)?.status ?? null;
+        const { data } =
+          await enrollmentService.getMyEnrollments(token, {
+            courseId,
+            page: 1,
+            limit: 1,
+          });
+
+        return (
+          data.find((item) => item.courseId === courseId)?.status ??
+          null
+        );
       } catch {
         return undefined;
       }
     }
 
+    async function lessonsOf(
+      courseModule: CourseModule,
+      enrollment: ApiEnrollmentStatus | null | undefined
+    ): Promise<OutlineModule> {
+      if (AUTH_MOCK) {
+        return {
+          ...courseModule,
+          access: "open",
+          titlesAvailable: true,
+        };
+      }
+
+      let access: "locked" | "error" = "locked";
+
+      const canCheckAccess =
+        token &&
+        (
+          role === "admin" ||
+          enrollment === "approved" ||
+          enrollment === undefined
+        );
+
+      if (canCheckAccess && token) {
+        try {
+          const classes = await courseService.studentLessons(
+            courseModule.id,
+            token
+          );
+
+          return {
+            ...courseModule,
+            classes,
+            access: "open",
+            titlesAvailable: true,
+          };
+        } catch (error) {
+          const denied =
+            error instanceof ApiError &&
+            (error.status === 401 || error.status === 403);
+
+          access = denied ? "locked" : "error";
+        }
+      }
+
+      try {
+        const classes = await getPublicLessons(courseModule.id);
+
+        return {
+          ...courseModule,
+          classes,
+          access,
+          titlesAvailable: true,
+        };
+      } catch {
+        return {
+          ...courseModule,
+          classes: [],
+          access,
+          titlesAvailable: false,
+        };
+      }
+    }
+
     async function load() {
       try {
-        const [modules, enrollment] = await Promise.all([
-          courseService.publicModules(courseId).then((list) => Promise.all(list.map(lessonsOf))),
+        const [publicModules, enrollment] = await Promise.all([
+          courseService.publicModules(courseId),
           enrollmentStatus(),
         ]);
-        if (!cancelled) setResult({ key, modules, enrollment, error: "" });
-      } catch (e) {
+
         if (cancelled) return;
-        setResult({ key, modules: [], error: e instanceof Error ? e.message : "No se pudo cargar el contenido." });
+
+        const modules = await Promise.all(
+          publicModules.map((module) =>
+            lessonsOf(module, enrollment)
+          )
+        );
+
+        if (!cancelled) {
+          setResult({
+            request,
+            modules,
+            enrollment,
+            error: "",
+          });
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setResult({
+            request,
+            modules: [],
+            error:
+              error instanceof Error
+                ? error.message
+                : "No se pudo cargar el contenido.",
+          });
+        }
       }
     }
 
     void load();
+
     return () => {
       cancelled = true;
     };
-  }, [courseId, token, role, isLoading, key, version]);
+  }, [request]);
 
-  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  const reload = useCallback(
+    () => setVersion((value) => value + 1),
+    []
+  );
 
-  // `null` mientras carga (o si lo guardado es de otro curso o usuario)
-  return { outline: result?.key === key ? result : null, reload };
+  return {
+    outline: result?.request === request ? result : null,
+    reload,
+  };
 }
