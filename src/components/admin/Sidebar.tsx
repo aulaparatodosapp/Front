@@ -3,9 +3,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LogOut } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
 
 const Sidebar = () => {
   const pathname = usePathname();
+  const { logout } = useAuth();
 
   return (
     <nav className="w-64 bg-slate-900 text-slate-200 flex flex-col gap-1 px-6 min-h-screen">
@@ -99,6 +102,15 @@ const Sidebar = () => {
           </Link>
         </li>
       </ul>
+
+      <button
+        type="button"
+        onClick={logout}
+        className="mt-auto mb-5 flex w-full items-center gap-3 rounded-md border border-white/15 bg-white/10 px-3 py-2 text-left text-sm font-medium text-rose-300 transition-colors hover:bg-rose-600 hover:text-white"
+      >
+        <LogOut className="h-4 w-4" aria-hidden="true" />
+        Cerrar sesión
+      </button>
     </nav>
   );
 };

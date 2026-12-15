@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useCourses } from "@/context/CourseContext";
 import { donationService } from "@/services/donations/donationService";
+import { studentAdminService } from "@/services/admin/studentAdminService";
+import { enrollmentService } from "@/services/enrollment/enrollmentService";
 
-import Link from "next/link";
 import {
   Users,
   BookOpen,
@@ -22,6 +23,36 @@ const Dashboard = () => {
   const [totalDonations, setTotalDonations] = useState(0);
   const [donationsLoading, setDonationsLoading] = useState(true);
   const [donationsError, setDonationsError] = useState(false);
+  const [totalStudents, setTotalStudents] = useState<number | null>(null);
+  const [totalEnrollments, setTotalEnrollments] = useState<number | null>(null);
+  const [countsLoading, setCountsLoading] = useState(true);
+  const [countsError, setCountsError] = useState(false);
+
+  useEffect(() => {
+    if (authLoading || !token) return;
+
+    let active = true;
+
+    void Promise.all([
+      studentAdminService.list(token, { page: 1, limit: 1 }),
+      enrollmentService.getAll(token, { page: 1, limit: 1 }),
+    ])
+      .then(([students, enrollments]) => {
+        if (!active) return;
+        setTotalStudents(students.meta.total);
+        setTotalEnrollments(enrollments.meta.total);
+      })
+      .catch(() => {
+        if (active) setCountsError(true);
+      })
+      .finally(() => {
+        if (active) setCountsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authLoading, token]);
 
   useEffect(() => {
     if (authLoading || !token) return;
@@ -67,8 +98,9 @@ const Dashboard = () => {
               Alumnos
             </h3>
             <p className="text-3xl font-semibold text-blue-800">
-              Próximamente
+              {authLoading || countsLoading ? "..." : countsError ? "—" : totalStudents}
             </p>
+            {countsError && <p className="text-xs text-red-500">No se pudo cargar el total</p>}
           </div>
         </div>
 
@@ -94,8 +126,9 @@ const Dashboard = () => {
               Inscripciones
             </h3>
             <p className="text-3xl font-semibold text-blue-800">
-              Próximamente
+              {authLoading || countsLoading ? "..." : countsError ? "—" : totalEnrollments}
             </p>
+            {countsError && <p className="text-xs text-red-500">No se pudo cargar el total</p>}
           </div>
         </div>
 
@@ -133,26 +166,6 @@ const Dashboard = () => {
         </div>
       </div>
 
-      <section className="bg-white rounded-xl border border-blue-200 shadow-md p-6 mt-6">
-        <div className="flex items-center justify-between gap-6 mb-4">
-          <h2 className="text-xl font-bold text-gray-800">
-            Últimos alumnos registrados
-          </h2>
-
-          <Link
-            href="/admin/students"
-            className="text-sm text-blue-800 font-semibold"
-          >
-            Ver todos →
-          </Link>
-        </div>
-
-        <div>
-          <p className="py-4 text-sm text-gray-500">
-            Próximamente: el backend todavía no ofrece un listado de alumnos ni sus fechas de registro.
-          </p>
-        </div>
-      </section>
     </div>
   );
 };

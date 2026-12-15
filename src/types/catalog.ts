@@ -12,7 +12,6 @@ export interface CoursePayload {
   titulo: string;
   descripcion: string;
   descripcionDetallada?: string | null;
-  imagenUrl?: string | null;
   nivel: ApiCourseLevel;
   objetivos?: string[];
   requisitos?: string[];

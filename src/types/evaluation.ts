@@ -16,6 +16,12 @@ export interface Evaluation
   activo: boolean;
   cantidadPreguntas: number;
   puntajeMaximo: number;
+  progresoModulo?: {
+    habilitada: boolean;
+    clasesRequeridas: number;
+    clasesCompletadas: number;
+    clasesPendientes: number;
+  };
 }
 
 export interface QuestionOptionPayload {

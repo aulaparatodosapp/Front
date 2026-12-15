@@ -19,16 +19,12 @@ export const studentService = {
   },
 
   async getEnrollments(userId: string): Promise<Enrollment[]> {
-    if (!AUTH_MOCK) return [];
     await delay();
-    // TODO(backend): fetch(`${API_URL}/students/${userId}/enrollments`)
     return structuredClone(enrollments[userId] ?? []);
   },
 
   async enroll(userId: string, courseId: string): Promise<{ enrollment: Enrollment; course: Course }> {
-    if (!AUTH_MOCK) throw new Error("Las inscripciones todavía no están disponibles en el servidor.");
     await delay(800);
-    // TODO(backend): fetch(`${API_URL}/courses/${courseId}/enroll`, { method: "POST" })
     const course = courses.find((c) => c.id === courseId);
     if (!course) throw new Error("El curso no existe.");
     const list = (enrollments[userId] ??= []);

@@ -53,6 +53,8 @@ const Courses = () => {
     loading,
     error,
     saveCourse,
+    uploadCourseImage,
+    deleteCourseImage,
     toggleCourse,
   } = useCourses();
 
@@ -133,14 +135,16 @@ const Courses = () => {
 
   const handleSaveCourse = async (
     id: string | undefined,
-    payload: CoursePayload
+    payload: CoursePayload,
+    mockImageUrl?: string | null
   ) => {
-    await saveCourse(id, payload);
+    const saved = await saveCourse(id, payload, mockImageUrl);
 
     notify(
       "Curso guardado correctamente.",
       "success"
     );
+    return saved;
   };
 
   // HABILITAR O DESHABILITAR CURSO
@@ -216,6 +220,8 @@ const Courses = () => {
         <CourseModal
           onClose={() => setIsModalOpen(false)}
           onSave={handleSaveCourse}
+          onUploadImage={uploadCourseImage}
+          onDeleteImage={deleteCourseImage}
           course={selectedCourse}
         />
       )}

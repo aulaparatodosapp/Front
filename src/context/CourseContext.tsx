@@ -10,7 +10,9 @@ interface CourseContextValue {
   categories: Category[];
   loading: boolean;
   error: string;
-  saveCourse: (id: string | undefined, payload: CoursePayload) => Promise<void>;
+  saveCourse: (id: string | undefined, payload: CoursePayload, mockImageUrl?: string | null) => Promise<Course>;
+  uploadCourseImage: (id: string, file: File) => Promise<Course>;
+  deleteCourseImage: (id: string) => Promise<Course>;
   toggleCourse: (course: Course) => Promise<void>;
 }
 const CourseContext = createContext<CourseContextValue | null>(null);
@@ -70,7 +72,21 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
         categories: current?.categories ?? [],
         loading: isLoading || !current,
         error: current?.error ?? "",
-        saveCourse: async (id, payload) => update(await courseService.save(id, payload, requireAdmin())),
+        saveCourse: async (id, payload, mockImageUrl) => {
+          const saved = await courseService.save(id, payload, requireAdmin(), mockImageUrl);
+          update(saved);
+          return saved;
+        },
+        uploadCourseImage: async (id, file) => {
+          const saved = await courseService.uploadImage(id, file, requireAdmin());
+          update(saved);
+          return saved;
+        },
+        deleteCourseImage: async (id) => {
+          const saved = await courseService.deleteImage(id, requireAdmin());
+          update(saved);
+          return saved;
+        },
         toggleCourse: async (course) =>
           update(await courseService.setActive(course.id, !course.isActive, requireAdmin())),
       }}

@@ -201,7 +201,6 @@ export function coursePayload(
       ? { requisitos: stringArray(value.requisitos) }
       : {}),
 
-    imagenUrl: value.imagenUrl?.trim() || null,
     nivel: value.nivel,
     categoryId: requireId(value.categoryId),
     duracionHoras: value.duracionHoras,
@@ -373,7 +372,8 @@ export const courseService = {
   async save(
     id: string | undefined,
     payload: CoursePayload,
-    token: string
+    token: string,
+    mockImageUrl?: string | null
   ): Promise<Course> {
     if (AUTH_MOCK) {
       const current = id ? demoCourse(id) : undefined;
@@ -402,7 +402,7 @@ export const courseService = {
             ? current?.requisitos ?? []
             : stringArray(payload.requisitos),
 
-        imagen: payload.imagenUrl || FALLBACK_IMAGE,
+        imagen: mockImageUrl || current?.imagen || FALLBACK_IMAGE,
 
         nivel: levels[payload.nivel],
 
@@ -444,6 +444,31 @@ export const courseService = {
           token,
           body: coursePayload(payload),
         }
+      )
+    );
+  },
+
+  async uploadImage(
+    id: string,
+    file: File,
+    token: string
+  ): Promise<Course> {
+    const body = new FormData();
+    body.append("file", file);
+
+    return courseFromApi(
+      await apiRequest(
+        "/admin/courses/" + encodeURIComponent(requireId(id)) + "/image",
+        { method: "POST", token, body, timeoutMs: 60_000 }
+      )
+    );
+  },
+
+  async deleteImage(id: string, token: string): Promise<Course> {
+    return courseFromApi(
+      await apiRequest(
+        "/admin/courses/" + encodeURIComponent(requireId(id)) + "/image",
+        { method: "DELETE", token }
       )
     );
   },

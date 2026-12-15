@@ -2,6 +2,7 @@
 
 import { useState, type SyntheticEvent } from "react";
 import { useCourses } from "@/context/CourseContext";
+import { AUTH_MOCK } from "@/config/api";
 import { courseLevelCode } from "@/services/courses/courseService";
 import type { Course, CourseLevel } from "@/types";
 import type {
@@ -13,8 +14,11 @@ interface Props {
   onClose: () => void;
   onSave: (
     id: string | undefined,
-    payload: CoursePayload
-  ) => Promise<void>;
+    payload: CoursePayload,
+    mockImageUrl?: string | null
+  ) => Promise<Course>;
+  onUploadImage: (id: string, file: File) => Promise<Course>;
+  onDeleteImage: (id: string) => Promise<Course>;
   course: Course | null;
 }
 
@@ -123,9 +127,12 @@ function ListField({
 export default function CourseModal({
   onClose,
   onSave,
+  onUploadImage,
+  onDeleteImage,
   course,
 }: Props) {
   const { categories } = useCourses();
+  const [courseId, setCourseId] = useState(course?.id);
 
   const [name, setName] = useState(
     course?.nombre ?? ""
@@ -154,11 +161,13 @@ export default function CourseModal({
     course?.categoryId ?? ""
   );
 
-  const [image, setImage] = useState(
+  const [imageUrl, setImageUrl] = useState(
     course?.imagen?.startsWith("http")
       ? course.imagen
       : ""
   );
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
 
   const [duration, setDuration] = useState(
     String(course?.duracionHoras ?? "")
@@ -208,7 +217,7 @@ export default function CourseModal({
     setError("");
 
     try {
-      await onSave(course?.id, {
+      const saved = await onSave(courseId, {
         titulo: name.trim(),
 
         descripcion: description.trim(),
@@ -237,14 +246,26 @@ export default function CourseModal({
 
         categoryId: category,
 
-        imagenUrl: image.trim() || null,
-
         duracionHoras: Number(duration),
 
         modalidad: modality,
 
         cuposDisponibles: Number(slots),
-      });
+      }, AUTH_MOCK ? imageUrl.trim() || null : undefined);
+
+      setCourseId(saved.id);
+
+      if (!AUTH_MOCK) {
+        let updated = saved;
+        if (imageFile) {
+          updated = await onUploadImage(saved.id, imageFile);
+          setImageFile(null);
+        } else if (removeImage && imageUrl) {
+          updated = await onDeleteImage(saved.id);
+          setRemoveImage(false);
+        }
+        setImageUrl(updated.imagen?.startsWith("http") ? updated.imagen : "");
+      }
 
       onClose();
 
@@ -276,7 +297,7 @@ export default function CourseModal({
             id="course-modal-title"
             className="text-xl font-bold text-slate-800"
           >
-            {course
+            {courseId
               ? "Editar curso"
               : "Crear nuevo curso"}
           </h2>
@@ -518,19 +539,78 @@ export default function CourseModal({
               </div>
 
               <label className="flex flex-col gap-2 text-sm font-medium text-slate-700">
-                Imagen del curso (URL opcional)
+                Imagen del curso
 
-                <input
-                  type="url"
-                  pattern="https?://.+"
-                  maxLength={500}
-                  value={image}
-                  onChange={(e) =>
-                    setImage(e.target.value)
-                  }
-                  className={inputClass}
-                  placeholder="https://..."
-                />
+                {AUTH_MOCK ? (
+                  <input
+                    type="url"
+                    pattern="https?://.+"
+                    maxLength={500}
+                    value={imageUrl}
+                    onChange={(e) => setImageUrl(e.target.value)}
+                    className={inputClass}
+                    placeholder="https://..."
+                  />
+                ) : (
+                  <>
+                    {imageUrl && !removeImage && (
+                      <div className="flex flex-wrap items-center gap-3">
+                        <a href={imageUrl} target="_blank" rel="noreferrer" className="break-all text-sm text-blue-700 underline">
+                          Ver imagen actual
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRemoveImage(true);
+                            setImageFile(null);
+                          }}
+                          className="text-sm font-semibold text-red-700 underline"
+                        >
+                          Eliminar imagen
+                        </button>
+                      </div>
+                    )}
+                    {removeImage && (
+                      <p className="text-sm text-amber-700">
+                        La imagen se eliminarÃ¡ de Cloudinary al guardar el curso.
+                      </p>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0] ?? null;
+                        if (!file) return;
+                        if (file.size > 5 * 1024 * 1024) {
+                          setError("La imagen no puede superar los 5 MB.");
+                          setImageFile(null);
+                          event.currentTarget.value = "";
+                          return;
+                        }
+                        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                          setError("La imagen debe ser JPG, PNG o WEBP.");
+                          setImageFile(null);
+                          event.currentTarget.value = "";
+                          return;
+                        }
+                        setError("");
+                        setImageFile(file);
+                        setRemoveImage(false);
+                      }}
+                      className={inputClass}
+                    />
+                    {imageFile && (
+                      <p className="text-xs text-slate-600">
+                        Nueva imagen: {imageFile.name} (se carga al guardar el curso).
+                      </p>
+                    )}
+                    {!imageUrl && !imageFile && !removeImage && (
+                      <p className="text-xs font-normal text-slate-500">
+                        Formatos JPG, PNG o WEBP; mÃ¡ximo 5 MB. Si el curso es nuevo, primero se crea y luego se carga la imagen.
+                      </p>
+                    )}
+                  </>
+                )}
 
                 <span className="text-xs font-normal text-slate-500">
                   Si no se proporciona una URL, se utilizará
@@ -542,7 +622,7 @@ export default function CourseModal({
             </section>
 
             {/* INFORMACIÓN PARA CURSOS NUEVOS */}
-            {!course && (
+            {!courseId && (
               <p className="border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-800">
                 El curso se crea deshabilitado. Podés
                 habilitarlo desde el listado.

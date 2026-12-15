@@ -78,6 +78,7 @@ export default function MyCoursesPage() {
     request: typeof request;
     item: EnrolledCourse;
   } | null>(null);
+  const [refreshModuleId, setRefreshModuleId] = useState<string | null>(null);
 
   const current = result?.request === request ? result : null;
   const enrolledCourses = current?.items ?? [];
@@ -173,12 +174,16 @@ export default function MyCoursesPage() {
           const courseId = new URLSearchParams(
             window.location.search
           ).get("curso");
+          const moduleId = new URLSearchParams(
+            window.location.search
+          ).get("progresoModulo");
 
           const item = items.find(
             (entry) => entry.course.id === courseId
           );
 
           setOpened(item ? { request, item } : null);
+          setRefreshModuleId(item ? moduleId : null);
         }
       })
       .catch((err: unknown) => {
@@ -351,6 +356,7 @@ export default function MyCoursesPage() {
                   type="button"
                   onClick={() => {
                     setOpenCourse(null);
+                    setRefreshModuleId(null);
 
                     window.history.replaceState(
                       null,
@@ -402,6 +408,7 @@ export default function MyCoursesPage() {
                           <ModuleLessons
                             moduleId={access.moduleId}
                             courseId={openCourse.course.id}
+                            refreshOnMount={refreshModuleId === access.moduleId}
                           />
                         )}
                     </div>

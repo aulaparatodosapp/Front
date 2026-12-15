@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { courseService } from "@/services/courses/courseService";
@@ -14,15 +14,17 @@ import type { ModuleProgress } from "@/types/progress";
 interface Props {
   moduleId: string;
   courseId: string;
+  refreshOnMount?: boolean;
 }
 
 export default function ModuleLessons({
   moduleId,
   courseId,
+  refreshOnMount = false,
 }: Props) {
   const { token } = useAuth();
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(refreshOnMount);
   const [lessons, setLessons] = useState<CourseClass[] | null>(null);
   const [error, setError] = useState("");
 
@@ -31,13 +33,13 @@ export default function ModuleLessons({
 
   const [progressError, setProgressError] = useState("");
 
-  const [evaluationsOpen, setEvaluationsOpen] = useState(false);
+  const [evaluationsOpen, setEvaluationsOpen] = useState(refreshOnMount);
   const [evaluations, setEvaluations] =
     useState<Evaluation[] | null>(null);
 
   const [evaluationsError, setEvaluationsError] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     if (!token) return;
 
     setError("");
@@ -68,9 +70,9 @@ export default function ModuleLessons({
         "No se pudo consultar el progreso del módulo."
       );
     }
-  }
+  }, [moduleId, token]);
 
-  async function loadEvaluations() {
+  const loadEvaluations = useCallback(async () => {
     if (!token) return;
 
     setEvaluationsError("");
@@ -87,7 +89,7 @@ export default function ModuleLessons({
           : "No pudimos cargar las evaluaciones."
       );
     }
-  }
+  }, [moduleId, token]);
 
   function toggle() {
     setOpen(!open);
@@ -100,6 +102,15 @@ export default function ModuleLessons({
 
     if (!evaluationsOpen) void loadEvaluations();
   }
+
+  useEffect(() => {
+    if (!refreshOnMount) return;
+    const refreshTimer = window.setTimeout(() => {
+      void load();
+      void loadEvaluations();
+    }, 0);
+    return () => window.clearTimeout(refreshTimer);
+  }, [load, loadEvaluations, refreshOnMount]);
 
   return (
     <div className="w-full space-y-4">
@@ -307,12 +318,30 @@ export default function ModuleLessons({
                     </p>
                   </div>
 
-                  <Link
-                    href={`/dashboard/evaluaciones/${evaluation.id}?curso=${encodeURIComponent(courseId)}`}
-                    className="mt-4 inline-block bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
-                  >
-                    Ver evaluación
-                  </Link>
+                  {evaluation.progresoModulo?.habilitada ? (
+                    <div className="mt-4 space-y-2">
+                      <p className="text-sm font-semibold text-green-800" role="status">
+                        Disponible: completaste las {evaluation.progresoModulo.clasesRequeridas} clases requeridas.
+                      </p>
+                      <Link
+                        href={`/dashboard/evaluaciones/${evaluation.id}?curso=${encodeURIComponent(courseId)}`}
+                        className="inline-block bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700"
+                      >
+                        Ver evaluación
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="mt-4 space-y-1 text-sm text-amber-800" role="status">
+                      <p className="font-semibold">Evaluación bloqueada por progreso.</p>
+                      <p>
+                        {evaluation.progresoModulo
+                          ? evaluation.progresoModulo.clasesRequeridas === 0
+                            ? "Este módulo no tiene clases accesibles requeridas para habilitar la evaluación."
+                            : `Completaste ${evaluation.progresoModulo.clasesCompletadas} de ${evaluation.progresoModulo.clasesRequeridas} clases requeridas; quedan ${evaluation.progresoModulo.clasesPendientes} pendientes.`
+                          : "No se pudo confirmar el progreso requerido."}
+                      </p>
+                    </div>
+                  )}
                 </article>
               ))
             )}

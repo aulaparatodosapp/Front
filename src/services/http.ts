@@ -86,7 +86,8 @@ export class ApiError extends Error {
 export async function apiRequest(path: string, { method = "GET", body, token, messages, keepalive, timeoutMs = TIMEOUT_MS }: Options = {}): Promise<unknown> {
   const url = apiUrl(path);
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let res: Response;
@@ -95,7 +96,7 @@ export async function apiRequest(path: string, { method = "GET", body, token, me
     res = await fetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
       keepalive,
     });

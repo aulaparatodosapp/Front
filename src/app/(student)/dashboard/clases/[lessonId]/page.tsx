@@ -227,7 +227,7 @@ function Lesson() {
       <Link
         href={
           courseId
-            ? `/dashboard/cursos?curso=${encodeURIComponent(courseId)}`
+              ? `/dashboard/cursos?curso=${encodeURIComponent(courseId)}${current?.completed && moduleId ? `&progresoModulo=${encodeURIComponent(moduleId)}` : ""}`
             : "/dashboard/cursos"
         }
         className="inline-block text-sm font-semibold text-slate-600 hover:text-slate-900"

@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { AUTH_MOCK } from "@/config/api";
 import { evaluationService } from "@/services/evaluations/evaluationService";
+import { progressService } from "@/services/progress/progressService";
 
 import type {
   Evaluation,
@@ -14,6 +15,7 @@ import type {
   EvaluationAttemptDetail,
   EvaluationResult,
 } from "@/types/evaluation";
+import type { ModuleProgress } from "@/types/progress";
 
 interface EvaluationData {
   evaluation: Evaluation;
@@ -21,6 +23,8 @@ interface EvaluationData {
   attempts: EvaluationAttempt[];
   attempt: EvaluationAttemptDetail | null;
   deadline: number | null;
+  moduleProgress: ModuleProgress | null;
+  moduleProgressError: string | null;
 }
 
 interface LoadState {
@@ -91,6 +95,17 @@ function EvaluationScreen({
             token
           );
 
+        let moduleProgress: ModuleProgress | null = null;
+        let moduleProgressError: string | null = null;
+        try {
+          moduleProgress = await progressService.getModuleProgress(
+            evaluation.moduloId,
+            token
+          );
+        } catch {
+          moduleProgressError = "No se pudo verificar el progreso requerido.";
+        }
+
         let result =
           await evaluationService.getResult(
             evaluationId,
@@ -141,6 +156,8 @@ function EvaluationScreen({
             deadline: activeAttempt
               ? Date.now() + activeAttempt.segundosRestantes * 1000
               : null,
+            moduleProgress,
+            moduleProgressError,
           },
         });
       } catch (error) {
@@ -186,9 +203,15 @@ function EvaluationScreen({
   }
 
   async function startAttempt() {
+    const moduleReady =
+      !!data?.moduleProgress &&
+      data.moduleProgress.clasesAccesibles > 0 &&
+      data.moduleProgress.clasesPendientes === 0;
+
     if (
       pending ||
       !data ||
+      !moduleReady ||
       !data.result.puedeIniciarNuevoIntento
     ) {
       return;
@@ -631,6 +654,20 @@ function EvaluationScreen({
                 {data.result.aprobado ? (
                   <div className="border border-green-200 bg-green-50 p-4 font-semibold text-green-800">
                     Evaluación aprobada.
+                  </div>
+                ) : data.moduleProgressError || !data.moduleProgress || data.moduleProgress.clasesAccesibles === 0 || data.moduleProgress.clasesPendientes > 0 ? (
+                  <div className="space-y-3 border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
+                    <p className="font-semibold">Evaluación bloqueada por progreso.</p>
+                    <p>
+                      {data.moduleProgressError ?? (!data.moduleProgress
+                        ? "No se pudo confirmar el progreso requerido."
+                        : data.moduleProgress.clasesAccesibles === 0
+                          ? "Este módulo no tiene clases accesibles requeridas para habilitar la evaluación."
+                          : `Completaste ${data.moduleProgress.clasesCompletadas} de ${data.moduleProgress.clasesAccesibles} clases requeridas; quedan ${data.moduleProgress.clasesPendientes} pendientes.`)}
+                    </p>
+                    <button type="button" onClick={reload} className={secondaryButton}>
+                      Actualizar estado
+                    </button>
                   </div>
                 ) : data.result.puedeIniciarNuevoIntento ? (
                   <button
