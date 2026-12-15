@@ -315,6 +315,7 @@ export default function MyCoursesPage() {
                     course={item.course}
                     enrollment={item.enrollment}
                     onOpen={() => setOpenCourse(item)}
+                    onCancelled={() => setRetry((value) => value + 1)}
                   />
                 ))}
               </div>

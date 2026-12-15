@@ -172,6 +172,22 @@ export const enrollmentService = {
     return parseEnrollment(response);
   },
 
+  /** El alumno cancela su propia solicitud pendiente y libera el cupo. */
+  async cancel(id: string, token: string): Promise<CourseEnrollment> {
+    const response = await apiRequest(
+      `${BASE_PATH}/${encodeURIComponent(id)}/cancel`,
+      {
+        method: "PATCH",
+        token,
+        messages: {
+          404: "La inscripción no existe.",
+        },
+      }
+    );
+
+    return parseEnrollment(response);
+  },
+
   async updateModuleAccess(
     enrollmentId: string,
     moduleId: string,
