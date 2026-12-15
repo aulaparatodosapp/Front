@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { AUTH_MOCK } from "@/config/api";
 import { courseService } from "@/services/courses/courseService";
 import type { Course } from "@/types";
+import StudentList from "@/components/admin/StudentList";
 
 const Students = () => {
   const { token, isLoading: authLoading } = useAuth();
@@ -47,11 +48,7 @@ const Students = () => {
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-blue-100 bg-white p-6 shadow-sm">
-        <p className="text-sm text-slate-600">
-          El listado de alumnos estará disponible cuando exista el endpoint administrativo correspondiente.
-        </p>
-      </div>
+      <StudentList />
 
       <div className="space-y-4">
         <div>
