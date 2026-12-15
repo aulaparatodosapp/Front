@@ -4,6 +4,7 @@ import "./globals.css";
 import { ToastProvider } from "@/context/ToastContext";
 import { AuthProvider } from "@/context/AuthContext";
 import { CourseProvider } from "@/context/CourseContext";
+import ChatWidget from "@/components/chat/ChatWidget";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,7 +29,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="min-h-full flex flex-col">
         <ToastProvider>
-          <AuthProvider><CourseProvider>{children}</CourseProvider></AuthProvider>
+          <AuthProvider>
+            <CourseProvider>{children}</CourseProvider>
+            <ChatWidget />
+          </AuthProvider>
         </ToastProvider>
       </body>
     </html>

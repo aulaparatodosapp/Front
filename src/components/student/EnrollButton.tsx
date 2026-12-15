@@ -259,18 +259,30 @@ export default function EnrollButton({
     );
   }
 
+  const forumLink = (
+    <Link
+      href={`/cursos/${courseId}/foro`}
+      className="mt-3 block w-full border border-slate-200 px-5 py-3 text-center font-semibold text-slate-700 transition hover:bg-slate-100"
+    >
+      Foro del curso
+    </Link>
+  );
+
   if (role === "admin") {
-    return null;
+    return AUTH_MOCK ? null : forumLink;
   }
 
   if (status === "approved") {
     return (
-      <Link
-        href="/dashboard/cursos"
-        className={`${BASE} ${styles.approved}`}
-      >
-        {labels.approved}
-      </Link>
+      <div>
+        <Link
+          href="/dashboard/cursos"
+          className={`${BASE} ${styles.approved}`}
+        >
+          {labels.approved}
+        </Link>
+        {!AUTH_MOCK && forumLink}
+      </div>
     );
   }
 

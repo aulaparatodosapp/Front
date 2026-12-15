@@ -85,6 +85,19 @@ const Sidebar = () => {
             Donaciones
           </Link>
         </li>
+
+        <li>
+          <Link
+            href="/admin/foro"
+            className={`block px-3 py-2 rounded-md transition-colors ${
+              pathname === "/admin/foro"
+                ? "bg-slate-600"
+                : "hover:bg-slate-600"
+            }`}
+          >
+            Foro
+          </Link>
+        </li>
       </ul>
     </nav>
   );

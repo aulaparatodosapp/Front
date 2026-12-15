@@ -345,6 +345,15 @@ export default function EnrolledCourseCard({
           </button>
         )}
 
+        {isApiEnrollment && enrollment.status === "approved" && (
+          <Link
+            href={`/cursos/${enrollment.courseId}/foro`}
+            className="mt-4 border border-slate-200 px-3 py-2 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+          >
+            Foro del curso
+          </Link>
+        )}
+
         <button
           type="button"
           onClick={onOpen}

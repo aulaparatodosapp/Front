@@ -235,6 +235,15 @@ function Lesson() {
         ← Volver a mis cursos
       </Link>
 
+      {courseId && (
+        <Link
+          href={`/cursos/${encodeURIComponent(courseId)}/foro?leccion=${encodeURIComponent(lessonId)}`}
+          className="ml-4 inline-block text-sm font-semibold text-slate-600 underline hover:text-slate-900"
+        >
+          Preguntar en el foro sobre esta clase
+        </Link>
+      )}
+
       {!current ? (
         loadingText
       ) : current.premiumLocked ? (

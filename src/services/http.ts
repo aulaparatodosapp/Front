@@ -13,6 +13,8 @@ interface Options {
   /** Mensajes propios del endpoint según el código HTTP */
   messages?: Record<number, string>;
   keepalive?: boolean;
+  /** Espera máxima; por defecto 10 s */
+  timeoutMs?: number;
 }
 
 const DEFAULT_MESSAGES: Record<number, string> = {
@@ -81,7 +83,7 @@ export class ApiError extends Error {
  * Devuelve el JSON de la respuesta (`null` si viene vacía).
  * Lanza `Error` con un mensaje apto para mostrar al usuario.
  */
-export async function apiRequest(path: string, { method = "GET", body, token, messages, keepalive }: Options = {}): Promise<unknown> {
+export async function apiRequest(path: string, { method = "GET", body, token, messages, keepalive, timeoutMs = TIMEOUT_MS }: Options = {}): Promise<unknown> {
   const url = apiUrl(path);
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -94,7 +96,7 @@ export async function apiRequest(path: string, { method = "GET", body, token, me
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       keepalive,
     });
     text = await res.text();
