@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/context/ToastContext";
 import { useLoad } from "@/hooks/useLoad";
 import { forumService } from "@/services/forum/forumService";
@@ -18,6 +18,7 @@ interface Props {
 export default function CourseForum({ courseId, token, isAdmin }: Props) {
   const router = useRouter();
   const params = useSearchParams();
+  const pathname = usePathname();
   const { notify } = useToast();
 
   // Vienen del asistente (?titulo=) o de una clase (?leccion=)
@@ -28,9 +29,26 @@ export default function CourseForum({ courseId, token, isAdmin }: Props) {
   const [text, setText] = useState("");
   const [writing, setWriting] = useState(Boolean(suggestedTitle || suggestedLesson));
   const [title, setTitle] = useState(suggestedTitle);
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(suggestedTitle);
   const [lessonId, setLessonId] = useState(suggestedLesson);
   const [sending, setSending] = useState(false);
+
+  // El asistente puede sugerir una pregunta estando ya en este foro
+  const [applied, setApplied] = useState(suggestedTitle);
+  if (suggestedTitle !== applied) {
+    setApplied(suggestedTitle);
+    if (suggestedTitle) {
+      setTitle(suggestedTitle);
+      setBody(suggestedTitle);
+      setWriting(true);
+    }
+  }
+
+  function toggleForm() {
+    // Se limpia la URL para que la misma sugerencia pueda volver a abrirlo
+    if (writing && suggestedTitle) router.replace(pathname, { scroll: false });
+    setWriting(!writing);
+  }
 
   const load = useCallback(() => forumService.listCourse(courseId, query, token), [courseId, query, token]);
   const { data, error, loading, reload } = useLoad(load);
@@ -69,7 +87,7 @@ export default function CourseForum({ courseId, token, isAdmin }: Props) {
             ← {isAdmin ? "Volver al panel del foro" : "Volver a mis cursos"}
           </Link>
         </div>
-        <button type="button" className={PRIMARY} onClick={() => setWriting((value) => !value)}>
+        <button type="button" className={PRIMARY} onClick={toggleForm}>
           {writing ? "Cancelar" : "+ Nueva pregunta"}
         </button>
       </header>

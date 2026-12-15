@@ -95,9 +95,10 @@ function Chat({ token }: { token: string }) {
               {message.answer?.suggestion && (
                 <Link
                   href={`/cursos/${message.answer.suggestion.courseId}/foro?titulo=${encodeURIComponent(message.answer.suggestion.title)}`}
+                  onClick={() => setOpen(false)}
                   className="block rounded-lg border border-slate-300 bg-white px-3 py-2 text-center font-semibold"
                 >
-                  Publicar en el foro
+                  Revisar y publicar
                 </Link>
               )}
             </div>
