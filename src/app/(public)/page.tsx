@@ -3,6 +3,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import DonationsLink from "@/components/layout/DonationsLink";
 import { useCourses } from "@/context/CourseContext";
 import { obtenerImagenCurso } from "@/lib/courseImage";
@@ -28,18 +30,6 @@ const coloresCategoria: Record<string, string> = {
   tecnologia: "bg-orange-100 text-orange-800",
 };
 
-// IMÁGENES DE LAS CATEGORÍAS
-
-const imagenesCategoria: Record<string, string> = {
-  informatica: "/images/courses/informatica.jpg",
-  ofimatica: "/images/courses/ofimatica.jpg",
-  "ofimatica y productividad": "/images/courses/ofimatica.jpg",
-  diseno: "/images/courses/diseño-digital.jpg",
-  programacion: "/images/courses/programación.jpg",
-  "analisis de datos": "/images/courses/análisis-de-datos.jpg",
-  tecnologia: "/images/courses/proyectos-digitales.jpg",
-};
-
 function normalizarTexto(texto: string) {
   return texto
     .normalize("NFD")
@@ -55,15 +45,100 @@ function obtenerColorCategoria(nombre: string) {
   );
 }
 
-function obtenerImagenCategoria(nombre: string) {
+function CursosCarousel({ children, label }: { children: ReactNode; label: string }) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const [canLoop, setCanLoop] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const items = Children.toArray(children);
+  const segmentWidthRef = useRef(0);
+
+  const updateScrollButtons = useCallback(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const segmentWidth = segmentWidthRef.current;
+    if (segmentWidth <= 0) return;
+    const localScroll = ((viewport.scrollLeft - segmentWidth) % segmentWidth + segmentWidth) % segmentWidth;
+    setCanLoop(segmentWidth > viewport.clientWidth + 1);
+    setScrollProgress(Math.min(100, (localScroll / segmentWidth) * 100));
+  }, []);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const measureAndCenter = () => {
+      const cards = viewport.querySelectorAll<HTMLElement>("article");
+      const cardsPerCopy = items.length;
+      if (cards.length < cardsPerCopy * 2) return;
+      segmentWidthRef.current = cards[cardsPerCopy].offsetLeft - cards[0].offsetLeft;
+      viewport.scrollLeft = segmentWidthRef.current;
+      updateScrollButtons();
+    };
+    measureAndCenter();
+    updateScrollButtons();
+    const observer = new ResizeObserver(measureAndCenter);
+    observer.observe(viewport);
+    const normalizeLoopPosition = () => {
+      const segmentWidth = segmentWidthRef.current;
+      if (segmentWidth <= 0) return;
+      if (viewport.scrollLeft < segmentWidth) {
+        viewport.style.scrollBehavior = "auto";
+        viewport.scrollLeft += segmentWidth;
+        viewport.style.scrollBehavior = "";
+      } else if (viewport.scrollLeft >= segmentWidth * 2) {
+        viewport.style.scrollBehavior = "auto";
+        viewport.scrollLeft -= segmentWidth;
+        viewport.style.scrollBehavior = "";
+      }
+      updateScrollButtons();
+    };
+    viewport.addEventListener("scroll", updateScrollButtons, { passive: true });
+    viewport.addEventListener("scrollend", normalizeLoopPosition);
+    return () => {
+      observer.disconnect();
+      viewport.removeEventListener("scroll", updateScrollButtons);
+      viewport.removeEventListener("scrollend", normalizeLoopPosition);
+    };
+  }, [items.length, updateScrollButtons]);
+
+  const move = (direction: -1 | 1) => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    if (segmentWidthRef.current <= viewport.clientWidth + 1) return;
+    viewport.scrollBy({ left: direction * viewport.clientWidth * 0.85, behavior: "smooth" });
+  };
+
   return (
-    imagenesCategoria[normalizarTexto(nombre)] ??
-    "/images/home/hero-educacion.jpg"
+    <div className="min-w-0">
+      <div className="relative">
+        <button type="button" onClick={() => move(-1)} disabled={!canLoop} aria-label={`Cursos anteriores: ${label}`} className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-white/70 bg-slate-900/55 p-2.5 text-white shadow-md backdrop-blur-sm transition duration-200 hover:bg-slate-900/75 disabled:hidden">
+          <ChevronLeft aria-hidden="true" size={20} />
+        </button>
+        <button type="button" onClick={() => move(1)} disabled={!canLoop} aria-label={`Cursos siguientes: ${label}`} className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-white/70 bg-slate-900/55 p-2.5 text-white shadow-md backdrop-blur-sm transition duration-200 hover:bg-slate-900/75 disabled:hidden">
+          <ChevronRight aria-hidden="true" size={20} />
+        </button>
+        <div ref={viewportRef} role="region" aria-label={`Cursos de ${label}`} tabIndex={0} className="flex snap-x snap-mandatory gap-6 overflow-x-auto overscroll-x-contain scroll-smooth pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {[0, 1, 2].map((copy) => items.map((item, index) => (
+            <div key={`${copy}-${index}`} className="contents">{item}</div>
+          )))}
+        </div>
+      </div>
+      <div className="mx-auto mt-5 h-1.5 w-full max-w-48 overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-label={`Progreso del carrusel: ${label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(scrollProgress)}>
+        <div className="h-full rounded-full bg-slate-500 transition-[width] duration-200" style={{ width: `${scrollProgress}%` }} />
+      </div>
+    </div>
   );
 }
 
 export default function HomePage() {
   const { courses, categories, loading, error } = useCourses();
+
+  useEffect(() => {
+    const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+
+    if (navigation?.type === "reload") {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
+  }, []);
 
   // CURSOS REALES Y PUBLICADOS
 
@@ -201,95 +276,7 @@ export default function HomePage() {
             </div>
           </section>
 
-          {/* CATEGORÍAS DE APRENDIZAJE */}
-
-          <section
-            id="categorias"
-            className="border-t border-slate-200 bg-slate-50 py-16"
-          >
-            <div className="mx-auto max-w-7xl px-6">
-              <div className="mb-10 text-center">
-                <h2 className="text-3xl font-bold text-slate-900 md:text-4xl">
-                  Explora nuestras categorías
-                </h2>
-
-                <p className="mx-auto mt-4 max-w-2xl text-slate-600">
-                  Encuentra el área de aprendizaje que mejor
-                  se adapte a tus intereses y objetivos.
-                </p>
-              </div>
-
-              {categories.length === 0 && (
-                <p className="text-center text-slate-600">
-                  No hay categorías disponibles por el momento.
-                </p>
-              )}
-
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns:
-                    "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
-                  gap: "24px",
-                }}
-              >
-                {categories.map((categoria) => {
-                  const cantidadCursos = cursos.filter(
-                    (curso) =>
-                      curso.categoryId === categoria.id
-                  ).length;
-
-                  return (
-                    <Link
-                      key={categoria.id}
-                      href={`/cursos?categoria=${encodeURIComponent(categoria.id)}`}
-                      className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
-                    >
-                      {/* IMAGEN DE LA CATEGORÍA */}
-
-                      <div className="h-40 w-full overflow-hidden">
-                        <Image
-                          src={obtenerImagenCategoria(categoria.nombre)}
-                          alt={categoria.nombre}
-                          width={600}
-                          height={350}
-                          className="block h-40 w-full object-cover transition duration-300 group-hover:scale-105"
-                        />
-                      </div>
-
-                      {/* INFORMACIÓN DE LA CATEGORÍA */}
-
-                      <div className="flex flex-1 flex-col p-6">
-                        <span
-                          className={`mb-3 w-fit rounded-full px-3 py-1 text-xs font-semibold ${obtenerColorCategoria(categoria.nombre)}`}
-                        >
-                          {cantidadCursos}{" "}
-                          {cantidadCursos === 1
-                            ? "curso"
-                            : "cursos"}
-                        </span>
-
-                        <h3 className="mb-3 text-xl font-bold text-slate-900">
-                          {categoria.nombre}
-                        </h3>
-
-                        <p className="mb-5 text-sm leading-6 text-slate-600">
-                          {categoria.descripcion ||
-                            "Descubre los cursos disponibles en esta categoría."}
-                        </p>
-
-                        <span className="mt-auto font-semibold text-slate-900">
-                          Explorar categoría →
-                        </span>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-
-          {/* CURSOS ORGANIZADOS POR CATEGORÍA */}
+          {/* TODOS LOS CURSOS ACTIVOS */}
 
           <section className="border-t border-slate-200 bg-white py-16">
             <div className="mx-auto max-w-7xl px-6">
@@ -311,58 +298,15 @@ export default function HomePage() {
                 </p>
               )}
 
-              {categories.map((categoria) => {
-                const cursosCategoria = cursos.filter(
-                  (curso) =>
-                    curso.categoryId === categoria.id
-                );
-
-                if (cursosCategoria.length === 0) {
-                  return null;
-                }
-
-                return (
-                  <div key={categoria.id} className="mb-12">
-                    {/* ENCABEZADO DE LA CATEGORÍA */}
-
-                    <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <h3 className="text-2xl font-bold text-slate-900">
-                          {categoria.nombre}
-                        </h3>
-
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-semibold ${obtenerColorCategoria(categoria.nombre)}`}
-                        >
-                          {cursosCategoria.length}{" "}
-                          {cursosCategoria.length === 1
-                            ? "curso"
-                            : "cursos"}
-                        </span>
-                      </div>
-
-                      <Link
-                        href={`/cursos?categoria=${encodeURIComponent(categoria.id)}`}
-                        className="text-sm font-semibold text-slate-600 transition hover:text-slate-900"
-                      >
-                        Ver categoría →
-                      </Link>
-                    </div>
-
-                    {/* TARJETAS DE LOS CURSOS */}
-
-                    <div
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns:
-                          "repeat(auto-fill, minmax(min(100%, 300px), 1fr))",
-                        gap: "24px",
-                      }}
-                    >
-                      {cursosCategoria.map((curso) => (
+              {cursos.length > 0 && (
+                <CursosCarousel label="todos los cursos">
+                      {cursos.map((curso) => {
+                        const categoria = categories.find((item) => item.id === curso.categoryId);
+                        if (!categoria) return null;
+                        return (
                         <article
                           key={curso.id}
-                          className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+                          className="flex h-full min-w-0 basis-full shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg md:basis-[calc((100%-1.5rem)/2)] lg:basis-[calc((100%-3rem)/3)]"
                         >
                           {/* IMAGEN DEL CURSO */}
 
@@ -413,11 +357,10 @@ export default function HomePage() {
                             </Link>
                           </div>
                         </article>
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
+                        );
+                      })}
+                    </CursosCarousel>
+              )}
 
               <div className="mt-12 text-center">
                 <Link
