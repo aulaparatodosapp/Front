@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const items = [
-  { href: "/dashboard", label: "Resumen / Inicio" },
+  { href: "/", label: "Inicio" },
+  { href: "/dashboard", label: "Resumen" },
   { href: "/dashboard/cursos", label: "Mis Cursos" },
   { href: "/dashboard/foro", label: "Foro" },
   { href: "/cursos", label: "Explorar e Inscribirse" },
@@ -20,7 +21,8 @@ interface Props {
 export default function Sidebar({ onLogout, open, onClose }: Props) {
   const pathname = usePathname();
   // "/dashboard" es prefijo de las demás rutas: solo se activa con coincidencia exacta.
-  const isActive = (href: string) => (href === "/dashboard" ? pathname === href : pathname.startsWith(href));
+  const isActive = (href: string) =>
+    href === "/" || href === "/dashboard" ? pathname === href : pathname.startsWith(href);
 
   return (
     <>

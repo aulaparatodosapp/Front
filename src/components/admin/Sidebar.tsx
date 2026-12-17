@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { Home, LogOut } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 const Sidebar = () => {
@@ -23,6 +23,15 @@ const Sidebar = () => {
       <hr className="border-slate-600 my-5" />
 
       <ul className="flex flex-col gap-3 mt-4">
+        <li>
+          <Link
+            href="/"
+            className="flex items-center gap-2 rounded-md px-3 py-2 transition-colors hover:bg-slate-600"
+          >
+            <Home className="h-4 w-4" aria-hidden="true" />
+            Inicio
+          </Link>
+        </li>
         <li>
           <Link
             href="/admin/dashboard"

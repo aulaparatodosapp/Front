@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
+import { confirmAlert } from "@/lib/alerts";
 import { AUTH_MOCK } from "@/config/api";
 import { evaluationService } from "@/services/evaluations/evaluationService";
 import { progressService } from "@/services/progress/progressService";
@@ -217,9 +218,11 @@ function EvaluationScreen({
       return;
     }
 
-    const confirmed = window.confirm(
-      "El tiempo de la evaluación comenzará a correr. ¿Deseas iniciar el intento?"
-    );
+    const confirmed = await confirmAlert({
+      title: "¿Iniciar el intento?",
+      text: "El tiempo de la evaluación comenzará a correr.",
+      confirmText: "Iniciar evaluación",
+    });
 
     if (!confirmed) return;
 
@@ -335,12 +338,11 @@ function EvaluationScreen({
   async function finishAttempt() {
     if (!attempt || pending) return;
 
-    if (
-      seconds > 0 &&
-      !window.confirm(
-        "¿Estás seguro de finalizar la evaluación? No podrás modificar tus respuestas."
-      )
-    ) {
+    if (seconds > 0 && !await confirmAlert({
+      title: "¿Finalizar la evaluación?",
+      text: "No podrás modificar tus respuestas.",
+      confirmText: "Finalizar evaluación",
+    })) {
       return;
     }
 

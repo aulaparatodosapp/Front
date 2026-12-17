@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { AUTH_MOCK } from "@/config/api";
 import { evaluationService } from "@/services/evaluations/evaluationService";
+import { confirmAlert } from "@/lib/alerts";
 
 import type {
   Evaluation,
@@ -870,17 +871,11 @@ function EvaluationDetail({
                 questionForm !== undefined ||
                 evaluation.cantidadPreguntas === 0
               }
-              onClick={() => {
-                if (
-                  window.confirm(
-                    "¿Publicar esta evaluación para los estudiantes?"
-                  )
-                ) {
-                  void perform(() =>
-                    evaluationService.publish(evaluation.id, token)
-                  );
+              onClick={() => void (async () => {
+                if (await confirmAlert({ title: "¿Publicar esta evaluación?", text: "Estará disponible para los estudiantes.", confirmText: "Publicar" })) {
+                  await perform(() => evaluationService.publish(evaluation.id, token));
                 }
-              }}
+              })()}
               className="bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-50"
             >
               Publicar
@@ -889,15 +884,11 @@ function EvaluationDetail({
             <button
               type="button"
               disabled={pending || editing || questionForm !== undefined}
-              onClick={() => {
-                if (window.confirm("¿Eliminar esta evaluación?")) {
-                  void perform(
-                    () =>
-                      evaluationService.remove(evaluation.id, token),
-                    true
-                  );
+              onClick={() => void (async () => {
+                if (await confirmAlert({ title: "¿Eliminar esta evaluación?", text: "Esta acción no se puede deshacer.", confirmText: "Eliminar" })) {
+                  await perform(() => evaluationService.remove(evaluation.id, token), true);
                 }
-              }}
+              })()}
               className={dangerClass}
             >
               Eliminar
@@ -907,15 +898,11 @@ function EvaluationDetail({
           <button
             type="button"
             disabled={pending}
-            onClick={() => {
-              if (
-                window.confirm("¿Despublicar esta evaluación?")
-              ) {
-                void perform(() =>
-                  evaluationService.unpublish(evaluation.id, token)
-                );
+            onClick={() => void (async () => {
+              if (await confirmAlert({ title: "¿Despublicar esta evaluación?", confirmText: "Despublicar" })) {
+                await perform(() => evaluationService.unpublish(evaluation.id, token));
               }
-            }}
+            })()}
             className={secondaryClass}
           >
             Despublicar
@@ -1055,16 +1042,11 @@ function EvaluationDetail({
                           editing ||
                           questionForm !== undefined
                         }
-                        onClick={() => {
-                          if (window.confirm("¿Eliminar esta pregunta?")) {
-                            void perform(() =>
-                              evaluationService.removeQuestion(
-                                question.id,
-                                token
-                              )
-                            );
+                        onClick={() => void (async () => {
+                          if (await confirmAlert({ title: "¿Eliminar esta pregunta?", text: "La pregunta se quitará de la evaluación.", confirmText: "Eliminar" })) {
+                            await perform(() => evaluationService.removeQuestion(question.id, token));
                           }
-                        }}
+                        })()}
                         className={dangerClass}
                       >
                         Eliminar

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/context/ToastContext";
 import { enrollmentService } from "@/services/enrollment/enrollmentService";
 import { progressService } from "@/services/progress/progressService";
 import type { CourseProgress } from "@/types/progress";
@@ -15,6 +14,7 @@ import type {
 } from "@/types/enrollment";
 
 import { obtenerImagenCurso } from "@/lib/courseImage";
+import { confirmAlert, errorAlert, successAlert } from "@/lib/alerts";
 import { LevelBadge, StatusBadge } from "./Badges";
 import CourseCover from "./CourseCover";
 
@@ -53,7 +53,6 @@ export default function EnrolledCourseCard({
   onCancelled,
 }: Props) {
   const { token, user } = useAuth();
-  const { notify } = useToast();
   const [cancelling, setCancelling] = useState(false);
 
   const [progressResult, setProgressResult] =
@@ -125,21 +124,22 @@ export default function EnrolledCourseCard({
   async function cancelRequest() {
     if (!token) return;
 
-    const question = `¿Cancelar tu solicitud de inscripción en «${course.nombre}»?`;
-
-    if (!window.confirm(question)) return;
+    const confirmed = await confirmAlert({
+      title: "¿Cancelar la solicitud?",
+      text: `Se cancelará tu solicitud de inscripción en «${course.nombre}».`,
+      confirmText: "Sí, cancelar",
+    });
+    if (!confirmed) return;
 
     setCancelling(true);
 
     try {
       await enrollmentService.cancel(enrollment.id, token);
-      notify("Solicitud cancelada. El cupo quedó libre.", "success");
+      await successAlert("Solicitud cancelada", "El cupo quedó libre.");
     } catch (error) {
-      notify(
-        error instanceof Error
-          ? error.message
-          : "No se pudo cancelar la solicitud.",
-        "error"
+      await errorAlert(
+        "No se pudo cancelar la solicitud",
+        error instanceof Error ? error.message : "Intentá nuevamente más tarde.",
       );
     } finally {
       setCancelling(false);

@@ -8,7 +8,7 @@ const SHARED_ROOTS = ["/donations", "/cursos"];
 
 /** Sección a la que puede volver cada rol; el primer tramo es además su inicio. */
 const AREA: Record<UserRole, { root: string; home: string }> = {
-  student: { root: "/dashboard", home: "/dashboard" },
+  student: { root: "/dashboard", home: "/" },
   admin: { root: "/admin", home: "/admin/dashboard" },
 };
 

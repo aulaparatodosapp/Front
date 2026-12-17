@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { progressService } from "@/services/progress/progressService";
+import { confirmAlert } from "@/lib/alerts";
 import type { AdminCourseProgress } from "@/types/progress";
 
 import type {
@@ -350,11 +351,12 @@ export default function AcademicActions({
       value <= 100
     );
 
-  function change(
+  async function change(
     next: UpdateCourseStatusPayload["courseStatus"],
     question: string
   ) {
-    if (!window.confirm(question)) return;
+    const confirmed = await confirmAlert({ title: question });
+    if (!confirmed) return;
 
     onChange({
       courseStatus: next,
@@ -387,7 +389,7 @@ export default function AcademicActions({
             type="button"
             disabled={saving}
             onClick={() =>
-              change(
+              void change(
                 "in_progress",
                 `¿Quitar la aprobación a ${student}? Ya no podrá descargar el certificado.`
               )
@@ -427,7 +429,7 @@ export default function AcademicActions({
               type="button"
               disabled={saving || !validScore}
               onClick={() =>
-                change(
+                void change(
                   "approved",
                   `¿Aprobar el curso de ${student}? Se le enviará el certificado por correo.`
                 )
@@ -442,7 +444,7 @@ export default function AcademicActions({
                 type="button"
                 disabled={saving || !validScore}
                 onClick={() =>
-                  change(
+                  void change(
                     "failed",
                     `¿Marcar el curso de ${student} como no aprobado?`
                   )

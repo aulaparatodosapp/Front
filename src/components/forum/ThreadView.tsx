@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/context/ToastContext";
+import { confirmAlert } from "@/lib/alerts";
 import { useLoad } from "@/hooks/useLoad";
 import { forumService } from "@/services/forum/forumService";
 import type { ForumAuthor } from "@/types/forum";
@@ -83,13 +84,10 @@ export default function ThreadView({ courseId, threadId, token, isAdmin }: Props
               type="button"
               className={`${SECONDARY} !text-red-700`}
               disabled={busy}
-              onClick={() => {
-                if (!window.confirm("¿Eliminar este hilo y todas sus respuestas?")) return;
-                void run(
-                  () => forumService.remove(thread.id, token),
-                  () => router.push(back),
-                );
-              }}
+              onClick={() => void (async () => {
+                if (!await confirmAlert({ title: "¿Eliminar este hilo?", text: "También se eliminarán todas sus respuestas.", confirmText: "Eliminar hilo" })) return;
+                void run(() => forumService.remove(thread.id, token), () => router.push(back));
+              })()}
             >
               Eliminar hilo
             </button>
@@ -123,9 +121,11 @@ export default function ThreadView({ courseId, threadId, token, isAdmin }: Props
                 type="button"
                 className={`${SECONDARY} !text-red-700`}
                 disabled={busy}
-                onClick={() => {
-                  if (window.confirm("¿Eliminar este mensaje?")) moderate(() => forumService.removeReply(reply.id, token));
-                }}
+                onClick={() => void (async () => {
+                  if (await confirmAlert({ title: "¿Eliminar este mensaje?", confirmText: "Eliminar mensaje" })) {
+                    moderate(() => forumService.removeReply(reply.id, token));
+                  }
+                })()}
               >
                 Eliminar mensaje
               </button>

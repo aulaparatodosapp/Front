@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/context/ToastContext";
+import { confirmAlert, errorAlert, successAlert } from "@/lib/alerts";
 import { AUTH_MOCK } from "@/config/api";
 import { enrollmentService } from "@/services/enrollment/enrollmentService";
 import { courseService } from "@/services/courses/courseService";
@@ -95,7 +95,6 @@ const academicLabels = {
 
 export default function EnrollmentsPage() {
   const { token, isLoading: authLoading } = useAuth();
-  const { notify } = useToast();
 
   const [status, setStatus] = useState<ApiEnrollmentStatus | "">("");
   const [courseId, setCourseId] = useState("");
@@ -250,28 +249,28 @@ export default function EnrollmentsPage() {
 
     try {
       applyUpdate(await request());
-      notify(success, "success");
+      await successAlert(success);
     } catch (err) {
-      notify(
-        err instanceof Error
-          ? err.message
-          : "No se pudo guardar el cambio.",
-        "error"
+      await errorAlert(
+        "No se pudo guardar el cambio",
+        err instanceof Error ? err.message : "Intentá nuevamente más tarde.",
       );
     } finally {
       setSaving(false);
     }
   }
 
-  function changeStatus(id: string, action: StatusAction) {
-    if (
-      !token ||
-      (action.confirm && !window.confirm(action.confirm))
-    ) {
-      return;
+  async function changeStatus(id: string, action: StatusAction) {
+    if (!token) return;
+    if (action.confirm) {
+      const confirmed = await confirmAlert({
+        title: action.confirm,
+        confirmText: action.status === "canceled" ? "Sí, cancelar" : "Confirmar",
+      });
+      if (!confirmed) return;
     }
 
-    void save(
+    await save(
       () =>
         enrollmentService.updateStatus(
           id,

@@ -10,6 +10,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useCourses } from "@/context/CourseContext";
 import { obtenerImagenCurso } from "@/lib/courseImage";
+import { confirmAlert } from "@/lib/alerts";
 
 // COLORES DE LOS NIVELES
 
@@ -156,15 +157,14 @@ const Courses = () => {
 
     if (!course || pendingId) return;
 
-    if (
-      !window.confirm(
-        course.isActive
-          ? "¿Estás seguro de que querés deshabilitar este curso?"
-          : "¿Querés volver a habilitar este curso?"
-      )
-    ) {
-      return;
-    }
+    const confirmed = await confirmAlert({
+      title: course.isActive ? "¿Deshabilitar este curso?" : "¿Habilitar este curso?",
+      text: course.isActive
+        ? "El curso dejará de estar disponible para los estudiantes."
+        : "El curso volverá a estar disponible para los estudiantes.",
+      confirmText: course.isActive ? "Deshabilitar" : "Habilitar",
+    });
+    if (!confirmed) return;
 
     setPendingId(id);
 
