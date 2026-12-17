@@ -12,6 +12,7 @@ interface Message { role: "user" | "bot"; text: string; answer?: ChatAnswer; fai
 interface Position { x: number; y: number }
 const STORAGE_KEY = "aula-chat-widget-state";
 const MARGIN = 16;
+const DRAG_THRESHOLD = 8;
 
 function Chat({ token, userId, onClose }: { token: string; userId: string; onClose: () => void }) {
   const [messages, setMessages] = useState(() => chatHistory.read<Message>(userId));
@@ -66,7 +67,7 @@ export default function ChatWidget() {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<Position | null>(null);
   const drag = useRef<{ pointerId: number; x: number; y: number; startX: number; startY: number; moved: boolean } | null>(null);
-  const skipClick = useRef(false);
+  const suppressClick = useRef(false);
   const isAuthPage = /^\/(login|register|forgot-password|reset-password)(?:\/|$)/.test(pathname);
 
   useEffect(() => {
@@ -107,26 +108,47 @@ export default function ChatWidget() {
     if (!handle || (control && control !== handle)) return;
     const current = position ?? { x: window.innerWidth - 160, y: window.innerHeight - 64 };
     drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, startX: current.x, startY: current.y, moved: false };
-    event.currentTarget.setPointerCapture(event.pointerId);
   }
   function pointerMove(event: React.PointerEvent<HTMLElement>) {
     const active = drag.current;
     if (!active || active.pointerId !== event.pointerId) return;
     const dx = event.clientX - active.x; const dy = event.clientY - active.y;
-    if (Math.abs(dx) + Math.abs(dy) > 4) active.moved = true;
-    if (active.moved) { skipClick.current = true; setPosition(bounds({ x: active.startX + dx, y: active.startY + dy })); }
+    if (!active.moved && dx * dx + dy * dy > DRAG_THRESHOLD * DRAG_THRESHOLD) {
+      active.moved = true;
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    if (active.moved) {
+      suppressClick.current = true;
+      setPosition(bounds({ x: active.startX + dx, y: active.startY + dy }));
+    }
   }
-  function pointerUp() { drag.current = null; if (skipClick.current) requestAnimationFrame(() => { skipClick.current = false; }); }
+  function pointerUp(event: React.PointerEvent<HTMLElement>) {
+    if (drag.current?.pointerId !== event.pointerId) return;
+    const moved = drag.current.moved;
+    drag.current = null;
+    if (event.type === "pointercancel") {
+      suppressClick.current = false;
+    } else if (moved) {
+      // El click sintetizado llega después de pointerup en el mismo ciclo de eventos.
+      window.setTimeout(() => { suppressClick.current = false; }, 0);
+    }
+  }
+  function clickCapture(event: React.MouseEvent<HTMLDivElement>) {
+    if (!suppressClick.current) return;
+    suppressClick.current = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }
 
   if (!ready || isAuthPage || (user && AUTH_MOCK) || pathname.startsWith("/dashboard/evaluaciones")) return null;
   const current = position ?? { x: 16, y: 16 };
   const dragProps = { onPointerDown: pointerDown, onPointerMove: pointerMove, onPointerUp: pointerUp, onPointerCancel: pointerUp };
-  return <div className={`fixed z-40 flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl ${open ? "h-[min(32rem,calc(100dvh-6rem))] w-[min(22rem,calc(100vw-2rem))]" : "rounded-full border-0 bg-transparent shadow-none"}`} style={{ left: current.x, top: current.y }} {...dragProps}>
+  return <div className={`fixed z-40 flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl ${open ? "h-[min(32rem,calc(100dvh-6rem))] w-[min(22rem,calc(100vw-2rem))]" : "rounded-full border-0 bg-transparent shadow-none"}`} style={{ left: current.x, top: current.y }} onClickCapture={clickCapture} {...dragProps}>
     {open ? user && token ? <Chat key={user.id} userId={user.id} token={token} onClose={() => setOpen(false)} /> : <>
       <header className="flex touch-none cursor-move items-center justify-between rounded-t-2xl bg-slate-900 px-4 py-3 text-white" data-chat-drag-handle><h2 className="font-semibold">Asistente</h2><button type="button" onClick={() => setOpen(false)} aria-label="Minimizar asistente" className="text-xl leading-none">−</button></header>
       <div className="space-y-3 p-4 text-sm"><p className="rounded-xl bg-slate-100 p-3">¡Hola! Estoy acá para ayudarte a explorar Aula Para Todos y encontrar cursos para seguir aprendiendo.</p><p className="text-slate-600">Para conversar con el asistente necesitás una cuenta. Iniciá sesión o registrate para hacer tus consultas.</p>
         <div className="flex flex-col gap-2"><Link href="/login" className="rounded-lg bg-slate-900 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-slate-700">Iniciar sesión</Link><Link href="/register" className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-center text-sm font-semibold text-slate-700 hover:bg-slate-100">Registrarse</Link></div>
       </div>
-    </> : <button type="button" data-chat-drag-handle onClick={() => { if (!skipClick.current) setOpen(true); }} className="touch-none cursor-move rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-slate-700">💬 Asistente</button>}
+    </> : <button type="button" data-chat-drag-handle onClick={() => setOpen(true)} className="touch-none cursor-move rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-slate-700">💬 Asistente</button>}
   </div>;
 }
