@@ -1,8 +1,9 @@
 
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { useState } from "react";
-import { useToast } from "@/context/ToastContext";
+import { showConfirm, showError, showSuccess } from "@/lib/alerts";
 import type { CoursePayload } from "@/types/catalog";
 import CourseModal from "@/components/admin/CourseModal";
 import type { Course, CourseLevel } from "@/types";
@@ -10,7 +11,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { useCourses } from "@/context/CourseContext";
 import { obtenerImagenCurso } from "@/lib/courseImage";
-import { confirmAlert } from "@/lib/alerts";
 
 // COLORES DE LOS NIVELES
 
@@ -59,7 +59,6 @@ const Courses = () => {
     toggleCourse,
   } = useCourses();
 
-  const { notify } = useToast();
 
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -141,10 +140,7 @@ const Courses = () => {
   ) => {
     const saved = await saveCourse(id, payload, mockImageUrl);
 
-    notify(
-      "Curso guardado correctamente.",
-      "success"
-    );
+    void showSuccess("Curso guardado correctamente.");
     return saved;
   };
 
@@ -157,7 +153,7 @@ const Courses = () => {
 
     if (!course || pendingId) return;
 
-    const confirmed = await confirmAlert({
+    const confirmed = await showConfirm({
       title: course.isActive ? "¿Deshabilitar este curso?" : "¿Habilitar este curso?",
       text: course.isActive
         ? "El curso dejará de estar disponible para los estudiantes."
@@ -171,11 +167,10 @@ const Courses = () => {
     try {
       await toggleCourse(course);
     } catch (error) {
-      notify(
+      void showError(
         error instanceof Error
           ? error.message
-          : "No se pudo cambiar el estado.",
-        "error"
+          : "No se pudo cambiar el estado."
       );
     } finally {
       setPendingId(null);
@@ -372,9 +367,10 @@ const Courses = () => {
         )}
 
         {error && (
-          <p role="alert" className="text-red-600">
-            {error}
-          </p>
+          <>
+            <AlertMessage title={error} />
+            <p className="text-slate-600">{error}</p>
+          </>
         )}
 
         {!loading &&

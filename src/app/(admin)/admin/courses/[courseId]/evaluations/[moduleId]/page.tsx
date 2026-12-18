@@ -1,12 +1,13 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { AUTH_MOCK } from "@/config/api";
 import { evaluationService } from "@/services/evaluations/evaluationService";
-import { confirmAlert } from "@/lib/alerts";
+import { showConfirm } from "@/lib/alerts";
 
 import type {
   Evaluation,
@@ -257,9 +258,10 @@ function EvaluationForm({
         </div>
 
         {error && (
-          <p role="alert" className="text-sm text-red-600">
-            {error}
-          </p>
+          <>
+            <AlertMessage title={error} />
+            <p className="text-sm text-slate-600">{error}</p>
+          </>
         )}
 
         <div className="flex flex-wrap justify-end gap-3">
@@ -516,9 +518,10 @@ function QuestionForm({
         </button>
 
         {error && (
-          <p role="alert" className="text-sm text-red-600">
-            {error}
-          </p>
+          <>
+            <AlertMessage title={error} />
+            <p className="text-sm text-slate-600">{error}</p>
+          </>
         )}
 
         <div className="flex flex-wrap justify-end gap-3">
@@ -603,9 +606,10 @@ function EvaluationResults({
   if (current.error || !current.data) {
     return (
       <div className="space-y-2">
-        <p role="alert" className="text-sm text-red-600">
-          {current.error}
-        </p>
+        <>
+          <AlertMessage title={current.error} />
+          <p className="text-sm text-slate-600">{current.error}</p>
+        </>
 
         <button
           type="button"
@@ -846,9 +850,10 @@ function EvaluationDetail({
       </div>
 
       {actionError && (
-        <p role="alert" className="text-sm text-red-600">
-          {actionError}
-        </p>
+        <>
+          <AlertMessage title={actionError} />
+          <p className="text-sm text-slate-600">{actionError}</p>
+        </>
       )}
 
       <div className="flex flex-wrap gap-2">
@@ -872,7 +877,7 @@ function EvaluationDetail({
                 evaluation.cantidadPreguntas === 0
               }
               onClick={() => void (async () => {
-                if (await confirmAlert({ title: "¿Publicar esta evaluación?", text: "Estará disponible para los estudiantes.", confirmText: "Publicar" })) {
+                if (await showConfirm({ title: "¿Publicar esta evaluación?", text: "Estará disponible para los estudiantes.", confirmText: "Publicar" })) {
                   await perform(() => evaluationService.publish(evaluation.id, token));
                 }
               })()}
@@ -885,7 +890,7 @@ function EvaluationDetail({
               type="button"
               disabled={pending || editing || questionForm !== undefined}
               onClick={() => void (async () => {
-                if (await confirmAlert({ title: "¿Eliminar esta evaluación?", text: "Esta acción no se puede deshacer.", confirmText: "Eliminar" })) {
+                if (await showConfirm({ title: "¿Eliminar esta evaluación?", text: "Esta acción no se puede deshacer.", confirmText: "Eliminar" })) {
                   await perform(() => evaluationService.remove(evaluation.id, token), true);
                 }
               })()}
@@ -899,7 +904,7 @@ function EvaluationDetail({
             type="button"
             disabled={pending}
             onClick={() => void (async () => {
-              if (await confirmAlert({ title: "¿Despublicar esta evaluación?", confirmText: "Despublicar" })) {
+              if (await showConfirm({ title: "¿Despublicar esta evaluación?", confirmText: "Despublicar" })) {
                 await perform(() => evaluationService.unpublish(evaluation.id, token));
               }
             })()}
@@ -960,9 +965,10 @@ function EvaluationDetail({
 
         {questionError ? (
           <div>
-            <p role="alert" className="text-sm text-red-600">
-              {questionError}
-            </p>
+            <>
+              <AlertMessage title={questionError} />
+              <p className="text-sm text-slate-600">{questionError}</p>
+            </>
 
             <button
               type="button"
@@ -1043,7 +1049,7 @@ function EvaluationDetail({
                           questionForm !== undefined
                         }
                         onClick={() => void (async () => {
-                          if (await confirmAlert({ title: "¿Eliminar esta pregunta?", text: "La pregunta se quitará de la evaluación.", confirmText: "Eliminar" })) {
+                          if (await showConfirm({ title: "¿Eliminar esta pregunta?", text: "La pregunta se quitará de la evaluación.", confirmText: "Eliminar" })) {
                             await perform(() => evaluationService.removeQuestion(question.id, token));
                           }
                         })()}
@@ -1190,9 +1196,10 @@ function EvaluationWorkspace({
         </p>
       ) : data.error ? (
         <div className="space-y-3 border border-red-200 bg-red-50 p-4">
-          <p role="alert" className="text-sm text-red-700">
-            {data.error}
-          </p>
+          <>
+            <AlertMessage title={data.error} />
+            <p className="text-sm text-slate-600">{data.error}</p>
+          </>
 
           <button
             type="button"
@@ -1290,9 +1297,10 @@ export default function AdminEvaluationsPage() {
 
   if (!user || user.role !== "admin" || !token) {
     return (
-      <p role="alert" className="p-6 text-red-600">
-        No tienes permiso para administrar evaluaciones.
-      </p>
+      <>
+        <AlertMessage icon="warning" title="No tienes permiso para administrar evaluaciones." />
+        <p className="p-6 text-slate-600">No tienes permiso para administrar evaluaciones.</p>
+      </>
     );
   }
 

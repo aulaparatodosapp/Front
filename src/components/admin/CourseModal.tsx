@@ -1,5 +1,6 @@
 "use client";
 
+import { showError, showWarning } from "@/lib/alerts";
 import { useState, type SyntheticEvent } from "react";
 import { useCourses } from "@/context/CourseContext";
 import { AUTH_MOCK } from "@/config/api";
@@ -183,7 +184,6 @@ export default function CourseModal({
 
   const [pending, setPending] = useState(false);
 
-  const [error, setError] = useState("");
 
   const submit = async (
     event: SyntheticEvent<HTMLFormElement>
@@ -193,12 +193,12 @@ export default function CourseModal({
     if (pending || !level || !modality) return;
 
     if (!name.trim() || !description.trim()) {
-      setError("Completá el nombre y la descripción.");
+      void showWarning("Completá el nombre y la descripción.");
       return;
     }
 
     if (!category) {
-      setError("Seleccioná una categoría.");
+      void showWarning("Seleccioná una categoría.");
       return;
     }
 
@@ -214,7 +214,6 @@ export default function CourseModal({
       detailedDescription.trim() || null;
 
     setPending(true);
-    setError("");
 
     try {
       const saved = await onSave(courseId, {
@@ -270,7 +269,7 @@ export default function CourseModal({
       onClose();
 
     } catch (error) {
-      setError(
+      void showError(
         error instanceof Error
           ? error.message
           : "No se pudo guardar el curso."
@@ -582,18 +581,17 @@ export default function CourseModal({
                         const file = event.currentTarget.files?.[0] ?? null;
                         if (!file) return;
                         if (file.size > 5 * 1024 * 1024) {
-                          setError("La imagen no puede superar los 5 MB.");
+                          void showWarning("La imagen no puede superar los 5 MB.");
                           setImageFile(null);
                           event.currentTarget.value = "";
                           return;
                         }
                         if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-                          setError("La imagen debe ser JPG, PNG o WEBP.");
+                          void showWarning("La imagen debe ser JPG, PNG o WEBP.");
                           setImageFile(null);
                           event.currentTarget.value = "";
                           return;
                         }
-                        setError("");
                         setImageFile(file);
                         setRemoveImage(false);
                       }}
@@ -626,16 +624,6 @@ export default function CourseModal({
               <p className="border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-800">
                 El curso se crea deshabilitado. Podés
                 habilitarlo desde el listado.
-              </p>
-            )}
-
-            {/* MENSAJES DE ERROR */}
-            {error && (
-              <p
-                role="alert"
-                className="border border-red-200 bg-red-50 p-3 text-sm text-red-600"
-              >
-                {error}
               </p>
             )}
 

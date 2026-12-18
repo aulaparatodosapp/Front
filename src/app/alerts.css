@@ -1,0 +1,64 @@
+.swal2-container.aula-alert-container {
+  z-index: 1100;
+  --swal2-backdrop: rgb(0 0 0 / 40%);
+}
+
+.swal2-popup.aula-alert {
+  --swal2-width: 32rem;
+  --swal2-padding: 1.5rem 0;
+  --swal2-border: 1px solid #e2e8f0;
+  --swal2-border-radius: 1rem;
+  --swal2-background: #fff;
+  --swal2-color: #1e293b;
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+.aula-alert .swal2-title {
+  padding-inline: clamp(1rem, 10vw, 3.4375rem);
+  font-size: clamp(1.25rem, 5vw, 1.875rem);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.aula-alert .swal2-html-container {
+  color: #334155;
+  line-height: 1.5;
+}
+
+.aula-alert .swal2-actions {
+  max-width: calc(100% - 2rem);
+  gap: 0.25rem 0;
+}
+
+.aula-alert .aula-alert-button {
+  border: 0;
+  border-radius: 0.625rem;
+  padding: 0.625rem 1rem;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.aula-alert .aula-alert-button:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
+
+.aula-alert .aula-alert-confirm {
+  background: #6d28d9;
+  color: #fff;
+}
+
+.aula-alert .aula-alert-confirm:hover {
+  background: #5b21b6;
+}
+
+.aula-alert .aula-alert-cancel {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.aula-alert .aula-alert-cancel:hover {
+  background: #e2e8f0;
+}

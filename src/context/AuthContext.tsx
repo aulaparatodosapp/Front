@@ -11,7 +11,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import type { AuthSession, User } from "@/types";
-import { useToast } from "@/context/ToastContext";
+import { showInfo } from "@/lib/alerts";
 import { authService } from "@/services/auth/authService";
 import { chatHistory } from "@/services/chat/chatHistory";
 import { AUTH_MOCK } from "@/config/api";
@@ -42,7 +42,6 @@ function readSession(): AuthSession | null {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { notify } = useToast();
 
   const [session, setSessionState] = useState<AuthSession | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -82,9 +81,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSessionState(null);
     localStorage.removeItem(STORAGE_KEY);
     chatHistory.clear();
-    notify("Cerraste sesión correctamente.", "info");
+    void showInfo("Cerraste sesión correctamente.");
     router.replace("/login");
-  }, [session, router, notify]);
+  }, [session, router]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

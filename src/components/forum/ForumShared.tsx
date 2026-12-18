@@ -1,5 +1,6 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -79,7 +80,8 @@ export function Pagination({ page, totalPages, onChange }: { page: number; total
 
 export function LoadError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <div role="alert" className="space-y-2 rounded-2xl border border-red-200 bg-red-50 p-5 text-center text-sm text-red-700">
+    <div className="space-y-2 rounded-2xl border border-slate-200 bg-white p-5 text-center text-sm text-slate-600">
+      <AlertMessage title={message} />
       <p>{message}</p>
       <button type="button" onClick={onRetry} className="font-semibold underline">
         Reintentar

@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/context/ToastContext";
+import { showSuccess } from "@/lib/alerts";
 import { loginDestination, nextFromUrl } from "@/lib/loginRedirect";
 import type { AuthSession } from "@/types";
 
@@ -9,14 +9,13 @@ import type { AuthSession } from "@/types";
 export function useFinishLogin() {
   const router = useRouter();
   const { setSession } = useAuth();
-  const { notify } = useToast();
 
   return useCallback(
     (session: AuthSession) => {
       setSession(session);
-      notify(`¡Bienvenido/a, ${session.user.name}! Iniciaste sesión correctamente.`, "success");
+      void showSuccess(`¡Bienvenido/a, ${session.user.name}! Iniciaste sesión correctamente.`);
       router.replace(loginDestination(session.user.role, nextFromUrl()));
     },
-    [router, setSession, notify],
+    [router, setSession],
   );
 }

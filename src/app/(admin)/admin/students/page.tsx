@@ -1,5 +1,6 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { AUTH_MOCK } from "@/config/api";
@@ -73,9 +74,10 @@ const Students = () => {
             Iniciá sesión para consultar la disponibilidad de cupos.
           </p>
         ) : coursesError ? (
-          <p className="rounded-xl border border-red-100 bg-white p-5 text-sm text-red-600 shadow-sm">
-            {coursesError}
-          </p>
+          <>
+            <AlertMessage title={coursesError} />
+            <p className="text-sm text-slate-600">{coursesError}</p>
+          </>
         ) : courses.length === 0 ? (
           <p className="rounded-xl border border-blue-100 bg-white p-5 text-sm text-slate-500 shadow-sm">
             No hay cursos disponibles para mostrar.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { ToastProvider } from "@/context/ToastContext";
+import "./alerts.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { CourseProvider } from "@/context/CourseContext";
 import ChatWidget from "@/components/chat/ChatWidget";
@@ -28,12 +28,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <ToastProvider>
-          <AuthProvider>
-            <CourseProvider>{children}</CourseProvider>
-            <ChatWidget />
-          </AuthProvider>
-        </ToastProvider>
+        <AuthProvider>
+          <CourseProvider>{children}</CourseProvider>
+          <ChatWidget />
+        </AuthProvider>
       </body>
     </html>
   );

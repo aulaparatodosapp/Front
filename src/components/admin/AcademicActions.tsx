@@ -1,9 +1,10 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { useId, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { progressService } from "@/services/progress/progressService";
-import { confirmAlert } from "@/lib/alerts";
+import { showConfirm } from "@/lib/alerts";
 import type { AdminCourseProgress } from "@/types/progress";
 
 import type {
@@ -105,10 +106,8 @@ function EnrollmentProgress({
             Consultando progreso...
           </p>
         ) : error ? (
-          <div
-            role="alert"
-            className="space-y-3 border border-red-200 bg-red-50 p-4 text-red-700"
-          >
+          <div className="space-y-3 border border-slate-200 bg-white p-4 text-slate-600">
+            <AlertMessage title={error} />
             <p className="text-sm">{error}</p>
 
             <button
@@ -355,7 +354,7 @@ export default function AcademicActions({
     next: UpdateCourseStatusPayload["courseStatus"],
     question: string
   ) {
-    const confirmed = await confirmAlert({ title: question });
+    const confirmed = await showConfirm({ title: question });
     if (!confirmed) return;
 
     onChange({

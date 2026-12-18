@@ -1,3 +1,4 @@
+import AlertMessage from "@/components/AlertMessage";
 import { formatMoney } from "@/config/donations";
 import type { Donation, DonationStatus } from "@/types";
 
@@ -8,21 +9,23 @@ interface Props {
   onRefresh: () => void;
 }
 
-const VIEW: Record<DonationStatus, { title: string; text: (amount: string) => string; style: string }> = {
-  succeeded: { title: "¡Gracias por tu donación!", text: (a) => `Confirmamos tu donación de ${a}.`, style: "border-emerald-200 bg-emerald-50 text-emerald-800" },
-  pending: { title: "Tu donación está en proceso", text: (a) => `Todavía no recibimos la confirmación del pago de ${a}.`, style: "border-amber-200 bg-amber-50 text-amber-800" },
-  failed: { title: "No se pudo completar la donación", text: (a) => `El pago de ${a} falló.`, style: "border-red-200 bg-red-50 text-red-700" },
-  canceled: { title: "Donación cancelada", text: (a) => `El pago de ${a} fue cancelado.`, style: "border-slate-200 bg-slate-100 text-slate-700" },
-  refunded: { title: "Donación reembolsada", text: (a) => `El importe de ${a} fue reembolsado.`, style: "border-slate-200 bg-slate-100 text-slate-700" },
+const VIEW: Record<DonationStatus, { title: string; text: (amount: string) => string; icon: "success" | "error" | "warning" | "info" }> = {
+  succeeded: { title: "¡Gracias por tu donación!", text: (a) => `Confirmamos tu donación de ${a}.`, icon: "success" },
+  pending: { title: "Tu donación está en proceso", text: (a) => `Todavía no recibimos la confirmación del pago de ${a}.`, icon: "info" },
+  failed: { title: "No se pudo completar la donación", text: (a) => `El pago de ${a} falló.`, icon: "error" },
+  canceled: { title: "Donación cancelada", text: (a) => `El pago de ${a} fue cancelado.`, icon: "warning" },
+  refunded: { title: "Donación reembolsada", text: (a) => `El importe de ${a} fue reembolsado.`, icon: "info" },
 };
 
 export default function DonationResult({ donation, busy, onRefresh }: Props) {
-  const { title, text, style } = VIEW[donation.status];
+  const { title, text, icon } = VIEW[donation.status];
+  const description = text(formatMoney(donation.amount, donation.currency));
 
   return (
-    <div role="status" className={`space-y-3 rounded-2xl border p-6 ${style}`}>
+    <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 text-slate-700">
+      <AlertMessage title={title} text={description} icon={icon} />
       <h2 className="text-lg font-bold">{title}</h2>
-      <p className="text-sm">{text(formatMoney(donation.amount, donation.currency))}</p>
+      <p className="text-sm">{description}</p>
       <p className="break-all text-xs">Identificador: {donation.id}</p>
       {donation.receiptUrl?.startsWith("https://") && (
         <a href={donation.receiptUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-sm font-semibold underline">

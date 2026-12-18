@@ -1,6 +1,7 @@
 
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import Image from "next/image";
 import Link from "next/link";
 import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -233,9 +234,10 @@ export default function HomePage() {
         </section>
       ) : error ? (
         <section className="mx-auto max-w-7xl px-6 py-12 text-center">
-          <p role="alert" className="font-semibold text-red-600">
-            {error}
-          </p>
+          <>
+            <AlertMessage title={error} />
+            <p className="font-semibold text-slate-600">{error}</p>
+          </>
 
           <button
             type="button"

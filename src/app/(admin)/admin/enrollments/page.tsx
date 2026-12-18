@@ -1,8 +1,9 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { confirmAlert, errorAlert, successAlert } from "@/lib/alerts";
+import { showConfirm, showError, showSuccess } from "@/lib/alerts";
 import { AUTH_MOCK } from "@/config/api";
 import { enrollmentService } from "@/services/enrollment/enrollmentService";
 import { courseService } from "@/services/courses/courseService";
@@ -39,7 +40,7 @@ interface StatusAction {
   label: string;
   status: ApiEnrollmentStatus;
   style: string;
-  confirm?: string;
+  confirmation?: { title: string; confirmText: string };
 }
 
 const approveStyle = "bg-green-700 text-white hover:bg-green-800";
@@ -56,7 +57,10 @@ const statusActions: Record<ApiEnrollmentStatus, StatusAction[]> = {
       label: "Rechazar",
       status: "rejected",
       style: dangerStyle,
-      confirm: "¿Rechazar esta solicitud de inscripción? Se liberará el cupo.",
+      confirmation: {
+        title: "¿Rechazar esta solicitud de inscripción? Se liberará el cupo.",
+        confirmText: "Sí, rechazar",
+      },
     },
   ],
   approved: [
@@ -64,8 +68,10 @@ const statusActions: Record<ApiEnrollmentStatus, StatusAction[]> = {
       label: "Cancelar",
       status: "canceled",
       style: dangerStyle,
-      confirm:
-        "¿Cancelar esta inscripción? El estudiante perderá el acceso y se liberará el cupo.",
+      confirmation: {
+        title: "¿Cancelar esta inscripción? El estudiante perderá el acceso y se liberará el cupo.",
+        confirmText: "Sí, cancelar",
+      },
     },
   ],
   rejected: [
@@ -249,9 +255,9 @@ export default function EnrollmentsPage() {
 
     try {
       applyUpdate(await request());
-      await successAlert(success);
+      await showSuccess(success);
     } catch (err) {
-      await errorAlert(
+      await showError(
         "No se pudo guardar el cambio",
         err instanceof Error ? err.message : "Intentá nuevamente más tarde.",
       );
@@ -262,13 +268,7 @@ export default function EnrollmentsPage() {
 
   async function changeStatus(id: string, action: StatusAction) {
     if (!token) return;
-    if (action.confirm) {
-      const confirmed = await confirmAlert({
-        title: action.confirm,
-        confirmText: action.status === "canceled" ? "Sí, cancelar" : "Confirmar",
-      });
-      if (!confirmed) return;
-    }
+    if (action.confirmation && !(await showConfirm(action.confirmation))) return;
 
     await save(
       () =>
@@ -406,9 +406,10 @@ export default function EnrollmentsPage() {
         </div>
 
         {coursesError && (
-          <p className="text-sm text-red-600">
-            {coursesError}
-          </p>
+          <>
+            <AlertMessage title={coursesError} />
+            <p className="text-sm text-slate-600">{coursesError}</p>
+          </>
         )}
       </section>
 
@@ -425,15 +426,13 @@ export default function EnrollmentsPage() {
           Inicia sesión para consultar las inscripciones.
         </div>
       ) : error ? (
-        <div
-          role="alert"
-          className="space-y-3 border border-red-200 bg-red-50 p-5"
-        >
-          <h2 className="font-semibold text-red-800">
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+          <AlertMessage title="No se pudieron cargar las inscripciones" text={error} />
+          <h2 className="font-semibold text-slate-800">
             No se pudieron cargar las inscripciones
           </h2>
 
-          <p className="text-sm text-red-700">{error}</p>
+          <p className="text-sm text-slate-600">{error}</p>
 
           <button
             type="button"

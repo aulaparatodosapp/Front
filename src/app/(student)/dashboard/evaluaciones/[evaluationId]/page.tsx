@@ -1,11 +1,11 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/context/ToastContext";
-import { confirmAlert } from "@/lib/alerts";
+import { showConfirm, showInfo, showSuccess } from "@/lib/alerts";
 import { AUTH_MOCK } from "@/config/api";
 import { evaluationService } from "@/services/evaluations/evaluationService";
 import { progressService } from "@/services/progress/progressService";
@@ -70,7 +70,6 @@ function EvaluationScreen({
   token,
   backHref,
 }: Props) {
-  const { notify } = useToast();
 
   const [revision, setRevision] = useState(0);
   const [loaded, setLoaded] = useState<LoadState | null>(null);
@@ -218,7 +217,7 @@ function EvaluationScreen({
       return;
     }
 
-    const confirmed = await confirmAlert({
+    const confirmed = await showConfirm({
       title: "¿Iniciar el intento?",
       text: "El tiempo de la evaluación comenzará a correr.",
       confirmText: "Iniciar evaluación",
@@ -338,7 +337,7 @@ function EvaluationScreen({
   async function finishAttempt() {
     if (!attempt || pending) return;
 
-    if (seconds > 0 && !await confirmAlert({
+    if (seconds > 0 && !await showConfirm({
       title: "¿Finalizar la evaluación?",
       text: "No podrás modificar tus respuestas.",
       confirmText: "Finalizar evaluación",
@@ -357,15 +356,9 @@ function EvaluationScreen({
         );
 
       if (finished.aprobado) {
-        notify(
-          "¡Felicitaciones! Aprobaste la evaluación.",
-          "success"
-        );
+        void showSuccess("¡Felicitaciones! Aprobaste la evaluación.");
       } else {
-        notify(
-          "Evaluación finalizada. Puedes consultar tu resultado.",
-          "info"
-        );
+        void showInfo("Evaluación finalizada. Puedes consultar tu resultado.");
       }
 
       setRevision((value) => value + 1);
@@ -397,10 +390,8 @@ function EvaluationScreen({
       {!current ? (
         loadingText
       ) : current.error || !data ? (
-        <div
-          role="alert"
-          className="space-y-4 border border-red-200 bg-red-50 p-6"
-        >
+        <div className="space-y-4 border border-slate-200 bg-white p-6">
+          <AlertMessage title={current.error ?? "No se encontró la evaluación."} />
           <p className="text-sm text-red-700">
             {current.error ?? "No se encontró la evaluación."}
           </p>
@@ -474,10 +465,8 @@ function EvaluationScreen({
           </header>
 
           {actionError && (
-            <div
-              role="alert"
-              className="space-y-2 border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-            >
+            <div className="space-y-2 border border-slate-200 bg-white p-4 text-sm text-slate-600">
+              <AlertMessage title={actionError} />
               <p>{actionError}</p>
 
               <button
@@ -523,12 +512,10 @@ function EvaluationScreen({
               </div>
 
               {seconds === 0 && (
-                <p
-                  role="alert"
-                  className="border border-amber-200 bg-amber-50 p-4 text-amber-800"
-                >
-                  Se agotó el tiempo. Consulta tu resultado.
-                </p>
+                <>
+                  <AlertMessage icon="warning" title="Se agotó el tiempo. Consulta tu resultado." />
+                  <p className="text-sm text-slate-600">Se agotó el tiempo. Consulta tu resultado.</p>
+                </>
               )}
 
               {attempt.preguntas.map((question, index) => (

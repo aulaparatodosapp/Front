@@ -1,5 +1,6 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -72,7 +73,8 @@ function Success() {
   if (!sessionId) {
     return (
       <>
-        <p role="alert" className="text-center text-slate-600">Falta el identificador del pago.</p>
+        <AlertMessage icon="warning" title="Falta el identificador del pago." />
+        <p className="text-center text-slate-600">Falta el identificador del pago.</p>
         {backLink}
       </>
     );
@@ -92,7 +94,8 @@ function Success() {
   return (
     <>
       {error && (
-        <div role="alert" className="space-y-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700">
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
+          <AlertMessage title={error} />
           <p>{error}</p>
           <button type="button" onClick={refresh} disabled={busy} className={primary}>
             {busy ? "Consultando..." : "Reintentar"}

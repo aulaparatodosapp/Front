@@ -1,5 +1,6 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -155,7 +156,8 @@ export default function ModuleLessons({
             )}
 
             {error ? (
-              <div role="alert" className="text-sm text-red-700">
+              <div className="text-sm text-slate-600">
+                <AlertMessage title={error} />
                 <p>{error}</p>
 
                 <button
@@ -265,7 +267,8 @@ export default function ModuleLessons({
         {evaluationsOpen && (
           <div className="mt-3 space-y-3">
             {evaluationsError ? (
-              <div role="alert" className="text-sm text-red-700">
+              <div className="text-sm text-slate-600">
+                <AlertMessage title={evaluationsError} />
                 <p>{evaluationsError}</p>
 
                 <button

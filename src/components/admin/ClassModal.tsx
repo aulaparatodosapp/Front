@@ -1,5 +1,6 @@
 "use client";
-import { useState, type SyntheticEvent } from "react";
+
+import { showError, showWarning } from "@/lib/alerts";import { useState, type SyntheticEvent } from "react";
 import type { CourseClass } from "@/types";
 import type { LessonPayload } from "@/types/catalog";
 interface Props {
@@ -16,17 +17,15 @@ export default function ClassModal({ onClose, onSave, selectedClass, nextOrder }
   const [order, setOrder] = useState(String(selectedClass?.orden ?? nextOrder));
   const [premium, setPremium] = useState(selectedClass?.esPremium ?? false);
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
   const metadataOnly = selectedClass !== null && selectedClass.contentAvailable === false;
   const submit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (pending) return;
     if (!title.trim()) {
-      setError("El título de la clase es obligatorio.");
+      void showWarning("El título de la clase es obligatorio.");
       return;
     }
     setPending(true);
-    setError("");
     try {
       await onSave({
         titulo: title.trim(),
@@ -38,7 +37,7 @@ export default function ClassModal({ onClose, onSave, selectedClass, nextOrder }
       });
       onClose();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "No se pudo guardar la clase.");
+      void showError(error instanceof Error ? error.message : "No se pudo guardar la clase.");
     } finally {
       setPending(false);
     }
@@ -108,11 +107,6 @@ export default function ClassModal({ onClose, onSave, selectedClass, nextOrder }
               Contenido escrito (opcional)
               <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={5} className={field} />
             </label>
-            {error && (
-              <p role="alert" className="text-sm text-red-600">
-                {error}
-              </p>
-            )}
             <div className="flex justify-end gap-3">
               <button
                 type="button"

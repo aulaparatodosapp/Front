@@ -1,5 +1,6 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { AUTH_MOCK } from "@/config/api";
@@ -81,7 +82,8 @@ export default function StudentList() {
       {!current ? (
         <p role="status" className="text-sm text-slate-500">Cargando alumnos...</p>
       ) : current.error || !response ? (
-        <div role="alert" className="space-y-2 text-sm text-red-600">
+        <div className="space-y-2 text-sm text-slate-600">
+          <AlertMessage title={current.error} />
           <p>{current.error}</p>
           <button type="button" className="font-semibold underline" onClick={() => setQuery({ ...query, retry: query.retry + 1 })}>
             Reintentar

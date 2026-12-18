@@ -9,7 +9,7 @@ import FormSelect from "@/components/auth/FormSelect";
 import GoogleButton from "@/components/auth/GoogleButton";
 import PasswordInput from "@/components/auth/PasswordInput";
 import { authService } from "@/services/auth/authService";
-import { useToast } from "@/context/ToastContext";
+import { showError, showSuccess } from "@/lib/alerts";
 import { useGoogleLogin } from "@/hooks/useGoogleLogin";
 import { confirmPasswordError, NEW_PASSWORD_MAX, newPasswordError } from "@/lib/passwordRules";
 import type { RegisterPayload } from "@/types";
@@ -85,13 +85,11 @@ function validate(form: Form) {
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { notify } = useToast();
   const [form, setForm] = useState<Form>({ name: "", lastName: "", email: "", phoneCountryCode: COUNTRIES[0].code, phone: "", birthDate: "", password: "", confirmPassword: "" });
   const [touched, setTouched] = useState<Partial<Record<keyof Form, boolean>>>({});
   const [submitted, setSubmitted] = useState(false);
-  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
-  const google = useGoogleLogin(setLoading, setFormError);
+  const google = useGoogleLogin(setLoading);
 
   // Se recalcula en cada tecla; solo se muestra en campos ya usados (o tras enviar)
   const errors = validate(form);
@@ -117,7 +115,6 @@ export default function RegisterPage() {
     setSubmitted(true);
     if (Object.keys(errors).length) return;
 
-    setFormError("");
     setLoading(true);
     try {
       await authService.register({
@@ -130,10 +127,10 @@ export default function RegisterPage() {
         password: form.password,
         confirmPassword: form.confirmPassword,
       });
-      notify("¡Cuenta creada! Ya podés iniciar sesión.", "success");
+      void showSuccess("¡Cuenta creada! Ya podés iniciar sesión.");
       router.push("/login");
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Ocurrió un error inesperado.");
+      void showError(err instanceof Error ? err.message : "Ocurrió un error inesperado.");
       setLoading(false);
     }
   };
@@ -141,11 +138,6 @@ export default function RegisterPage() {
   return (
     <AuthShell title="Crear cuenta" subtitle="Empezá a aprender hoy">
       <form onSubmit={onSubmit} noValidate className="space-y-2.5">
-        {formError && (
-          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {formError}
-          </div>
-        )}
         <div className="grid min-w-0 gap-3 sm:gap-4 md:grid-cols-2">
           <FormField label="Nombre" maxLength={NAME_MAX} autoComplete="given-name" {...field("name")} />
           <FormField label="Apellido" maxLength={NAME_MAX} autoComplete="family-name" {...field("lastName")} />
@@ -172,7 +164,7 @@ export default function RegisterPage() {
       <div className="my-3 flex items-center gap-3 text-xs text-slate-400">
         <span className="h-px flex-1 bg-slate-200" /> o <span className="h-px flex-1 bg-slate-200" />
       </div>
-      <GoogleButton disabled={loading} onCredential={google} onError={setFormError} />
+      <GoogleButton disabled={loading} onCredential={google} onError={(message) => void showError(message)} />
 
       <p className="mt-3 text-center text-sm text-slate-500">
         ¿Ya tenés cuenta?{" "}

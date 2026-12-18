@@ -1,6 +1,7 @@
 
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useCourses } from "@/context/CourseContext";
@@ -114,7 +115,10 @@ const Dashboard = () => {
               {coursesLoading ? "..." : coursesError ? "—" : courses.length}
             </p>
             {coursesError && (
-              <p className="text-xs text-red-500">No se pudieron cargar los cursos</p>
+              <>
+                <AlertMessage title="No se pudieron cargar los cursos" />
+                <p className="text-xs text-slate-600">No se pudieron cargar los cursos</p>
+              </>
             )}
           </div>
         </div>
@@ -158,9 +162,10 @@ const Dashboard = () => {
             )}
 
             {donationsError && (
-              <p className="text-xs text-red-500">
-                No se pudo cargar el resumen
-              </p>
+              <>
+                <AlertMessage title="No se pudo cargar el resumen de donaciones" />
+                <p className="text-xs text-slate-600">No se pudo cargar el resumen</p>
+              </>
             )}
           </div>
         </div>

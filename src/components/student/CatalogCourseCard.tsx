@@ -21,7 +21,7 @@ export default function CatalogCourseCard({ course, enrolled, loading, onEnroll 
         <h3 className="mt-2 font-bold text-slate-900">{course.nombre}</h3>
         <p className="mt-1 flex-1 text-sm leading-6 text-slate-600">{course.descripcion}</p>
         {noSlots && !enrolled && (
-          <p role="alert" className="mt-1 text-xs text-red-600">
+          <p className="mt-1 text-xs text-slate-600">
             No hay cupos disponibles para este curso.
           </p>
         )}

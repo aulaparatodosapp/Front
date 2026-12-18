@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useToast } from "@/context/ToastContext";
+import { showError, showSuccess } from "@/lib/alerts";
 import { useLoad } from "@/hooks/useLoad";
 import { forumService } from "@/services/forum/forumService";
 import type { ForumFilter, ForumQuery } from "@/types/forum";
@@ -19,7 +19,6 @@ export default function CourseForum({ courseId, token, isAdmin }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   const pathname = usePathname();
-  const { notify } = useToast();
 
   // Vienen del asistente (?titulo=) o de una clase (?leccion=)
   const suggestedTitle = params.get("titulo") ?? "";
@@ -64,10 +63,10 @@ export default function CourseForum({ courseId, token, isAdmin }: Props) {
     try {
       const lesson = lessons.some((item) => item.id === lessonId) ? lessonId : undefined;
       const thread = await forumService.createThread(courseId, { title, body, lessonId: lesson }, token);
-      notify("Pregunta publicada.", "success");
+      void showSuccess("Pregunta publicada.");
       router.push(`/cursos/${courseId}/foro/${thread.id}`);
     } catch (err) {
-      notify(err instanceof Error ? err.message : "No se pudo publicar.", "error");
+      void showError(err instanceof Error ? err.message : "No se pudo publicar.");
       setSending(false);
     }
   }

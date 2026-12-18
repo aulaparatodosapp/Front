@@ -14,7 +14,7 @@ import type {
 } from "@/types/enrollment";
 
 import { obtenerImagenCurso } from "@/lib/courseImage";
-import { confirmAlert, errorAlert, successAlert } from "@/lib/alerts";
+import { showConfirm, showError, showSuccess } from "@/lib/alerts";
 import { LevelBadge, StatusBadge } from "./Badges";
 import CourseCover from "./CourseCover";
 
@@ -124,7 +124,7 @@ export default function EnrolledCourseCard({
   async function cancelRequest() {
     if (!token) return;
 
-    const confirmed = await confirmAlert({
+    const confirmed = await showConfirm({
       title: "¿Cancelar la solicitud?",
       text: `Se cancelará tu solicitud de inscripción en «${course.nombre}».`,
       confirmText: "Sí, cancelar",
@@ -135,9 +135,9 @@ export default function EnrolledCourseCard({
 
     try {
       await enrollmentService.cancel(enrollment.id, token);
-      await successAlert("Solicitud cancelada", "El cupo quedó libre.");
+      await showSuccess("Solicitud cancelada", "El cupo quedó libre.");
     } catch (error) {
-      await errorAlert(
+      await showError(
         "No se pudo cancelar la solicitud",
         error instanceof Error ? error.message : "Intentá nuevamente más tarde.",
       );

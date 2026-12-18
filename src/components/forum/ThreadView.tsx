@@ -3,8 +3,7 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/context/ToastContext";
-import { confirmAlert } from "@/lib/alerts";
+import { showConfirm, showError } from "@/lib/alerts";
 import { useLoad } from "@/hooks/useLoad";
 import { forumService } from "@/services/forum/forumService";
 import type { ForumAuthor } from "@/types/forum";
@@ -29,7 +28,6 @@ function Author({ author, date }: { author: ForumAuthor; date: string }) {
 
 export default function ThreadView({ courseId, threadId, token, isAdmin }: Props) {
   const router = useRouter();
-  const { notify } = useToast();
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -43,7 +41,7 @@ export default function ThreadView({ courseId, threadId, token, isAdmin }: Props
       await action();
       onDone();
     } catch (err) {
-      notify(err instanceof Error ? err.message : "No se pudo completar la acción.", "error");
+      void showError(err instanceof Error ? err.message : "No se pudo completar la acción.");
     } finally {
       setBusy(false);
     }
@@ -85,7 +83,7 @@ export default function ThreadView({ courseId, threadId, token, isAdmin }: Props
               className={`${SECONDARY} !text-red-700`}
               disabled={busy}
               onClick={() => void (async () => {
-                if (!await confirmAlert({ title: "¿Eliminar este hilo?", text: "También se eliminarán todas sus respuestas.", confirmText: "Eliminar hilo" })) return;
+                if (!await showConfirm({ title: "¿Eliminar este hilo?", text: "También se eliminarán todas sus respuestas.", confirmText: "Eliminar hilo" })) return;
                 void run(() => forumService.remove(thread.id, token), () => router.push(back));
               })()}
             >
@@ -122,7 +120,7 @@ export default function ThreadView({ courseId, threadId, token, isAdmin }: Props
                 className={`${SECONDARY} !text-red-700`}
                 disabled={busy}
                 onClick={() => void (async () => {
-                  if (await confirmAlert({ title: "¿Eliminar este mensaje?", confirmText: "Eliminar mensaje" })) {
+                  if (await showConfirm({ title: "¿Eliminar este mensaje?", confirmText: "Eliminar mensaje" })) {
                     moderate(() => forumService.removeReply(reply.id, token));
                   }
                 })()}

@@ -1,8 +1,9 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/context/ToastContext";
+import { showError } from "@/lib/alerts";
 import { donationService } from "@/services/donations/donationService";
 import type { CreateDonationPayload, PaginatedDonationsResponse } from "@/types";
 import DonationForm from "@/components/student/DonationForm";
@@ -13,7 +14,6 @@ const secondary =
 
 export default function DonationsPage() {
   const { user, token } = useAuth();
-  const { notify } = useToast();
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
   const [history, setHistory] = useState<PaginatedDonationsResponse | null>(null);
@@ -63,7 +63,7 @@ export default function DonationsPage() {
       // Sale del front hacia Stripe Checkout: queda "cargando" hasta que navegue
       window.location.assign(checkoutUrl);
     } catch (err) {
-      notify(err instanceof Error ? err.message : "No se pudo iniciar la donación.", "error");
+      void showError(err instanceof Error ? err.message : "No se pudo iniciar la donación.");
       setCreating(false);
     }
   };
@@ -91,9 +91,10 @@ export default function DonationsPage() {
           </button>
         </div>
         {loadError && (
-          <p role="alert" className="text-sm text-red-600">
-            {loadError}
-          </p>
+          <>
+            <AlertMessage title={loadError} />
+            <p className="text-sm text-slate-600">{loadError}</p>
+          </>
         )}
         {history ? <DonationHistory donations={history.data} /> : !loadError && <p className="text-slate-500">Cargando tus datos...</p>}
         {totalPages > 1 && (

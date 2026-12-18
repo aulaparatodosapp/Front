@@ -1,11 +1,12 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import PremiumNotice from "@/components/student/PremiumNotice";
 import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/context/ToastContext";
+import { showError, showSuccess } from "@/lib/alerts";
 import { videoSource } from "@/lib/videoEmbed";
 import { courseService } from "@/services/courses/courseService";
 import { progressService } from "@/services/progress/progressService";
@@ -82,7 +83,6 @@ function Video({
 
 function Lesson() {
   const { token } = useAuth();
-  const { notify } = useToast();
 
   const { lessonId } = useParams<{ lessonId: string }>();
 
@@ -206,16 +206,12 @@ function Lesson() {
           : previous
       );
 
-      notify(
-        "¡Clase completada correctamente!",
-        "success"
-      );
+      void showSuccess("¡Clase completada correctamente!");
     } catch (error) {
-      notify(
+      void showError(
         error instanceof Error
           ? error.message
-          : "No se pudo completar la clase.",
-        "error"
+          : "No se pudo completar la clase."
       );
     } finally {
       setPending(false);
@@ -249,10 +245,8 @@ function Lesson() {
       ) : current.premiumLocked ? (
         <PremiumNotice />
       ) : !lesson ? (
-        <div
-          role="alert"
-          className="space-y-3 rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-700"
-        >
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-600">
+          <AlertMessage title={current.error} />
           <p>{current.error}</p>
 
           <button
@@ -306,9 +300,10 @@ function Lesson() {
 
           <div className="space-y-3 border-t border-slate-200 pt-5">
             {current.progressError && (
-              <p role="alert" className="text-sm text-amber-700">
-                {current.progressError}
-              </p>
+              <>
+                <AlertMessage icon="warning" title={current.progressError} />
+                <p className="text-sm text-slate-600">{current.progressError}</p>
+              </>
             )}
 
             {current.completed ? (

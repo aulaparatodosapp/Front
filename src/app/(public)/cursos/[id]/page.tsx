@@ -1,5 +1,6 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import type { CourseLevel } from "@/types";
 import { useParams, notFound } from "next/navigation";
 import Image from "next/image";
@@ -64,7 +65,8 @@ export default function DetalleCursoPage() {
 
   if (error) {
     return (
-      <main className="p-6 text-red-600" role="alert">
+      <main className="p-6 text-slate-600">
+        <AlertMessage title={error} />
         {error}
       </main>
     );
@@ -258,12 +260,10 @@ export default function DetalleCursoPage() {
             )}
 
             {currentContent?.error && (
-              <p
-                role="alert"
-                className="border border-red-200 bg-red-50 p-4 text-sm text-red-700"
-              >
-                {currentContent.error}
-              </p>
+              <>
+                <AlertMessage title={currentContent.error} />
+                <p className="text-sm text-slate-600">{currentContent.error}</p>
+              </>
             )}
 
             {currentContent &&
@@ -316,10 +316,7 @@ export default function DetalleCursoPage() {
                   )}
 
                   {modulo.access === "error" && (
-                    <p
-                      role="alert"
-                      className="mt-4 text-sm text-red-600"
-                    >
+                    <p className="mt-4 text-sm text-slate-600">
                       No pudimos verificar el acceso a este módulo.
                     </p>
                   )}

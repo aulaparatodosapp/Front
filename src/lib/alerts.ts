@@ -1,50 +1,67 @@
-import Swal from "sweetalert2";
+import Swal, { type SweetAlertOptions } from "sweetalert2";
 
-const customClass = {
-  popup: "aula-alert-popup",
-  title: "aula-alert-title",
-  htmlContainer: "aula-alert-message",
-  confirmButton: "aula-alert-confirm",
-  cancelButton: "aula-alert-cancel",
-};
+const alert = Swal.mixin({
+  theme: "light",
+  heightAuto: false,
+  allowOutsideClick: false,
+  buttonsStyling: false,
+  reverseButtons: true,
+  confirmButtonText: "Aceptar",
+  customClass: {
+    container: "aula-alert-container",
+    popup: "aula-alert",
+    confirmButton: "aula-alert-button aula-alert-confirm",
+    cancelButton: "aula-alert-button aula-alert-cancel",
+  },
+});
 
-export async function confirmAlert({
-  title,
-  text,
-  confirmText = "Confirmar",
-  cancelText = "Cancelar",
-}: {
+let pending: Promise<unknown> = Promise.resolve();
+
+function fire(options: SweetAlertOptions) {
+  // SweetAlert2 muestra un solo modal a la vez. Conservá el orden de los avisos.
+  const result = pending.then(() => alert.fire(options));
+  pending = result.catch(() => undefined);
+  return result;
+}
+
+export function showSuccess(title: string, text?: string) {
+  return fire({ icon: "success", titleText: title, text });
+}
+
+export function showError(title: string, text?: string) {
+  return fire({ icon: "error", titleText: title, text });
+}
+
+export function showWarning(title: string, text?: string) {
+  return fire({ icon: "warning", titleText: title, text });
+}
+
+export function showInfo(title: string, text?: string) {
+  return fire({ icon: "info", titleText: title, text });
+}
+
+interface ConfirmOptions {
   title: string;
   text?: string;
   confirmText?: string;
   cancelText?: string;
-}): Promise<boolean> {
-  const result = await Swal.fire({
-    title,
-    text,
+}
+
+export async function showConfirm({
+  title,
+  text,
+  confirmText = "Confirmar",
+  cancelText = "Cancelar",
+}: ConfirmOptions): Promise<boolean> {
+  const { isConfirmed } = await fire({
     icon: "warning",
+    titleText: title,
+    text,
     showCancelButton: true,
+    focusConfirm: false,
+    focusCancel: true,
     confirmButtonText: confirmText,
     cancelButtonText: cancelText,
-    reverseButtons: true,
-    buttonsStyling: false,
-    customClass,
   });
-
-  return result.isConfirmed;
+  return isConfirmed;
 }
-
-function showMessage(icon: "success" | "error" | "info", title: string, text?: string) {
-  return Swal.fire({
-    icon,
-    title,
-    text,
-    confirmButtonText: "Entendido",
-    buttonsStyling: false,
-    customClass,
-  });
-}
-
-export const successAlert = (title: string, text?: string) => showMessage("success", title, text);
-export const errorAlert = (title: string, text?: string) => showMessage("error", title, text);
-export const infoAlert = (title: string, text?: string) => showMessage("info", title, text);

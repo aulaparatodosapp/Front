@@ -1,6 +1,7 @@
 
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { donationService } from "@/services/donations/donationService";
@@ -112,7 +113,8 @@ const Donations = () => {
         {/* Error */}
         {!authLoading && !!token && !isLoading && error && (
           <div className="space-y-3 text-center">
-            <p className="text-sm text-red-600">{error}</p>
+            <AlertMessage title={error} />
+            <p className="text-sm text-slate-600">{error}</p>
             <button
               onClick={handleRetry}
               className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"

@@ -1,5 +1,6 @@
 "use client";
-import { useState, type SyntheticEvent } from "react";
+
+import { showError, showWarning } from "@/lib/alerts";import { useState, type SyntheticEvent } from "react";
 import type { CourseModule } from "@/types";
 import type { ModulePayload } from "@/types/catalog";
 interface Props {
@@ -11,22 +12,20 @@ interface Props {
 export default function ModuleModal({ onClose, onSave, selectedModule, nextOrder }: Props) {
   const [title, setTitle] = useState(selectedModule?.title ?? "");
   const [order, setOrder] = useState(String(selectedModule?.orden ?? nextOrder));
-  const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const submit = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (pending) return;
     if (!title.trim()) {
-      setError("El nombre del módulo es obligatorio.");
+      void showWarning("El nombre del módulo es obligatorio.");
       return;
     }
     setPending(true);
-    setError("");
     try {
       await onSave({ titulo: title.trim(), orden: Number(order) });
       onClose();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "No se pudo guardar el módulo.");
+      void showError(error instanceof Error ? error.message : "No se pudo guardar el módulo.");
     } finally {
       setPending(false);
     }
@@ -61,11 +60,6 @@ export default function ModuleModal({ onClose, onSave, selectedModule, nextOrder
                 className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2"
               />
             </label>
-            {error && (
-              <p role="alert" className="mb-4 text-sm text-red-600">
-                {error}
-              </p>
-            )}
             <div className="flex justify-end gap-3">
               <button
                 type="button"

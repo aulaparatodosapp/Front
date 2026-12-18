@@ -1,5 +1,6 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -163,11 +164,9 @@ export default function DashboardPage() {
             Cargando tus estadísticas...
           </p>
         ) : error ? (
-          <div
-            role="alert"
-            className="space-y-3 border border-red-200 bg-red-50 p-5"
-          >
-            <h3 className="font-semibold text-red-800">
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+            <AlertMessage title="No se pudieron cargar tus estadísticas" text={error} />
+            <h3 className="font-semibold text-slate-800">
               No se pudieron cargar tus estadísticas
             </h3>
 

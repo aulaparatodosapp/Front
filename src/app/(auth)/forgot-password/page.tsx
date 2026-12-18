@@ -3,11 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import AuthShell from "@/components/auth/AuthShell";
+import { showError, showSuccess } from "@/lib/alerts";
 import FormField from "@/components/auth/FormField";
 import { authService } from "@/services/auth/authService";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const EMAIL_MAX = 254;
+// La respuesta es la misma aunque no haya una cuenta con ese email.
+const resetInstructions = "Si hay una cuenta registrada con ese email, vas a recibir las instrucciones para restablecer tu contraseña. Revisá también la carpeta de spam.";
 
 function emailError(value: string): string | undefined {
   const email = value.trim();
@@ -19,7 +22,6 @@ function emailError(value: string): string | undefined {
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string>();
-  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
 
@@ -34,13 +36,13 @@ export default function ForgotPasswordPage() {
     setError(invalid);
     if (invalid) return;
 
-    setFormError("");
     setLoading(true);
     try {
       await authService.requestPasswordReset(email.trim());
       setSent(true);
+      void showSuccess("Solicitud enviada", resetInstructions);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Ocurrió un error inesperado.");
+      void showError(err instanceof Error ? err.message : "Ocurrió un error inesperado.");
     } finally {
       setLoading(false);
     }
@@ -49,17 +51,9 @@ export default function ForgotPasswordPage() {
   return (
     <AuthShell title="Recuperar contraseña" subtitle="Te enviamos las instrucciones por email">
       {sent ? (
-        // No confirma si la cuenta existe
-        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-          Si hay una cuenta registrada con ese email, vas a recibir las instrucciones para restablecer tu contraseña. Revisá también la carpeta de spam.
-        </div>
+        <p className="text-sm text-slate-600">{resetInstructions}</p>
       ) : (
         <form onSubmit={onSubmit} noValidate className="space-y-4">
-          {formError && (
-            <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              {formError}
-            </div>
-          )}
           <FormField label="Email" name="email" type="email" maxLength={EMAIL_MAX} autoComplete="email" value={email} onChange={onEmailChange} error={error} />
           <button type="submit" disabled={loading} className="w-full rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-60">
             {loading ? "Enviando..." : "Enviar instrucciones"}

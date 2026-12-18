@@ -1,6 +1,7 @@
 
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
@@ -305,9 +306,10 @@ function CatalogoCursos() {
           </p>
         ) : error ? (
           <div className="rounded-xl bg-slate-50 px-6 py-12 text-center">
-            <p role="alert" className="font-semibold text-red-600">
-              {error}
-            </p>
+            <>
+              <AlertMessage title={error} />
+              <p className="font-semibold text-slate-600">{error}</p>
+            </>
 
             <button
               type="button"

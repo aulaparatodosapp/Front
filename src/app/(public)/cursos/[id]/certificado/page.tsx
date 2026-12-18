@@ -1,5 +1,6 @@
 "use client";
 
+import AlertMessage from "@/components/AlertMessage";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -108,7 +109,14 @@ export default function CertificadoPage() {
 
     if (!current) return <p>Consultando tu certificado...</p>;
 
-    if (current.error) return <p role="alert">{current.error}</p>;
+    if (current.error) {
+      return (
+        <>
+          <AlertMessage title={current.error} />
+          <p>{current.error}</p>
+        </>
+      );
+    }
 
     if (!enrollment || enrollment.courseStatus !== "approved") {
       return (
@@ -140,11 +148,7 @@ export default function CertificadoPage() {
         >
           {downloading ? "Generando PDF..." : "Descargar certificado"}
         </button>
-        {downloadError && (
-          <p role="alert" className="text-sm text-red-700">
-            {downloadError}
-          </p>
-        )}
+        <AlertMessage title={downloadError} />
       </>
     );
   }

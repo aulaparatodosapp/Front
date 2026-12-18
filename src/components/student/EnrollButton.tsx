@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
-import { useToast } from "@/context/ToastContext";
+import { showError, showInfo, showSuccess } from "@/lib/alerts";
 import { useCourses } from "@/context/CourseContext";
 import { AUTH_MOCK } from "@/config/api";
 import { studentService } from "@/services/studentService";
@@ -61,7 +61,6 @@ export default function EnrollButton({
   onEnrolled,
 }: Props) {
   const { user, token, isLoading } = useAuth();
-  const { notify } = useToast();
   const { courses, loading: coursesLoading, error: coursesError } =
     useCourses();
 
@@ -185,10 +184,7 @@ export default function EnrollButton({
             : "approved"
         );
 
-        notify(
-          `¡Inscripción registrada en «${courseName}»!`,
-          "success"
-        );
+        void showSuccess(`¡Inscripción registrada en «${courseName}»!`);
 
         return;
       }
@@ -206,27 +202,17 @@ export default function EnrollButton({
       onEnrolled?.();
 
       if (enrollment.status === "pending") {
-        notify(
-          `¡Solicitud enviada! Tu inscripción en «${courseName}» está pendiente de aprobación.`,
-          "success"
-        );
+        void showSuccess(`¡Solicitud enviada! Tu inscripción en «${courseName}» está pendiente de aprobación.`);
       } else if (enrollment.status === "approved") {
-        notify(
-          `¡Inscripción aprobada en «${courseName}»!`,
-          "success"
-        );
+        void showSuccess(`¡Inscripción aprobada en «${courseName}»!`);
       } else {
-        notify(
-          "La solicitud fue registrada. Consulta su estado.",
-          "info"
-        );
+        void showInfo("La solicitud fue registrada. Consulta su estado.");
       }
     } catch (err) {
-      notify(
+      void showError(
         err instanceof Error
           ? err.message
-          : "No se pudo completar la inscripción.",
-        "error"
+          : "No se pudo completar la inscripción."
       );
 
       // Volvemos a consultar el servidor para comprobar

@@ -1,5 +1,5 @@
 "use client";
-
+import AlertMessage from "@/components/AlertMessage";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -198,9 +198,10 @@ export default function ContentPage() {
       )}
 
       {(courseError || current?.error) && (
-        <p role="alert" className="mb-4 text-red-600">
-          {courseError || current?.error}
-        </p>
+        <>
+          <AlertMessage title={courseError || current?.error} />
+          <p className="mb-4 text-slate-600">{courseError || current?.error}</p>
+        </>
       )}
 
       {!loading && !courseError && !course && (
