@@ -56,6 +56,96 @@ function localDate(value?: string) {
 // FORMULARIO DE EVALUACIONES
 // =====================================================
 
+function EvaluationDateTimeField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [date, setDate] = useState(() =>
+    value
+      ? value.slice(8, 10) + "/" +
+        value.slice(5, 7) + "/" +
+        value.slice(0, 4)
+      : ""
+  );
+
+  const [time, setTime] = useState(() => value.slice(11, 16));
+
+  function update(nextDate: string, nextTime: string) {
+    if (nextDate.length !== 10 || nextTime.length !== 5) {
+      onChange("");
+      return;
+    }
+
+    const [day, month, year] = nextDate.split("/");
+    onChange(year + "-" + month + "-" + day + "T" + nextTime);
+  }
+
+  return (
+    <fieldset className="min-w-0 space-y-1">
+      <legend className="text-sm font-medium text-slate-700">
+        {label}
+      </legend>
+
+      <div className="grid grid-cols-2 gap-2">
+        <input
+          type="text"
+          inputMode="numeric"
+          placeholder="DD/MM/AAAA"
+          aria-label={label + " (DD/MM/AAAA)"}
+          required
+          maxLength={10}
+          value={date}
+          onChange={(event) => {
+            const digits = event.target.value
+              .replace(/\D/g, "")
+              .slice(0, 8);
+
+            const formatted = [
+              digits.slice(0, 2),
+              digits.slice(2, 4),
+              digits.slice(4, 8),
+            ].filter(Boolean).join("/");
+
+            setDate(formatted);
+            update(formatted, time);
+          }}
+          className={inputClass}
+        />
+
+        <input
+          type="text"
+          inputMode="numeric"
+          placeholder="HH:MM (24 h)"
+          aria-label={label + " (hora en formato de 24 horas)"}
+          required
+          maxLength={5}
+          pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+          title="Ingresa una hora entre 00:00 y 23:59"
+          value={time}
+          onChange={(event) => {
+            const digits = event.target.value
+              .replace(/\D/g, "")
+              .slice(0, 4);
+
+            const formatted = digits.length > 2
+              ? digits.slice(0, 2) + ":" + digits.slice(2)
+              : digits;
+
+            setTime(formatted);
+            update(date, formatted);
+          }}
+          className={inputClass}
+        />
+      </div>
+    </fieldset>
+  );
+}
+
 function EvaluationForm({
   evaluation,
   onSave,
@@ -105,6 +195,18 @@ function EvaluationForm({
       return;
     }
 
+    const validDateFormat = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
+    if (
+      !validDateFormat.test(start) ||
+      !validDateFormat.test(end) ||
+      start.startsWith("0000-") ||
+      end.startsWith("0000-")
+    ) {
+      setError("Ingresa fechas completas con un año de cuatro dígitos.");
+      return;
+    }
+
     const startDate = new Date(start);
     const endDate = new Date(end);
     const minutes = Number(duration);
@@ -114,8 +216,14 @@ function EvaluationForm({
     if (
       Number.isNaN(startDate.getTime()) ||
       Number.isNaN(endDate.getTime()) ||
-      endDate <= startDate
+      localDate(startDate.toISOString()) !== start ||
+      localDate(endDate.toISOString()) !== end
     ) {
+      setError("Ingresa fechas y horas válidas.");
+      return;
+    }
+
+    if (endDate <= startDate) {
       setError("La fecha de cierre debe ser posterior a la apertura.");
       return;
     }
@@ -192,27 +300,17 @@ function EvaluationForm({
         </label>
 
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="text-sm font-medium text-slate-700">
-            Fecha y hora de apertura
-            <input
-              type="datetime-local"
-              required
-              value={start}
-              onChange={(event) => setStart(event.target.value)}
-              className={inputClass}
-            />
-          </label>
+          <EvaluationDateTimeField
+            label="Fecha y hora de apertura"
+            value={start}
+            onChange={setStart}
+          />
 
-          <label className="text-sm font-medium text-slate-700">
-            Fecha y hora de cierre
-            <input
-              type="datetime-local"
-              required
-              value={end}
-              onChange={(event) => setEnd(event.target.value)}
-              className={inputClass}
-            />
-          </label>
+          <EvaluationDateTimeField
+            label="Fecha y hora de cierre"
+            value={end}
+            onChange={setEnd}
+          />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
