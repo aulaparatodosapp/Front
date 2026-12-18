@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import Sidebar from "@/components/admin/Sidebar";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 const AdminLayout = ({ children }: { children: React.ReactNode }) => {
   const router = useRouter();
@@ -30,6 +31,9 @@ const AdminLayout = ({ children }: { children: React.ReactNode }) => {
     <div className="flex min-h-screen">
       <Sidebar />
       <main className="flex-1 bg-slate-100">
+        <header className="flex justify-end border-b border-slate-200 bg-white px-4 py-2 md:px-6">
+          <NotificationBell key={user.id} userId={user.id} />
+        </header>
         {children}
       </main>
     </div>

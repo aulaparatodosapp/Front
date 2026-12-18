@@ -1,4 +1,5 @@
 import Swal, { type SweetAlertOptions } from "sweetalert2";
+import { addNotification, type NotificationKind } from "@/lib/notificationHistory";
 
 const alert = Swal.mixin({
   theme: "light",
@@ -24,20 +25,25 @@ function fire(options: SweetAlertOptions) {
   return result;
 }
 
+function showNotification(icon: NotificationKind, title: string, text?: string) {
+  addNotification(icon, title, text);
+  return fire({ icon, titleText: title, text });
+}
+
 export function showSuccess(title: string, text?: string) {
-  return fire({ icon: "success", titleText: title, text });
+  return showNotification("success", title, text);
 }
 
 export function showError(title: string, text?: string) {
-  return fire({ icon: "error", titleText: title, text });
+  return showNotification("error", title, text);
 }
 
 export function showWarning(title: string, text?: string) {
-  return fire({ icon: "warning", titleText: title, text });
+  return showNotification("warning", title, text);
 }
 
 export function showInfo(title: string, text?: string) {
-  return fire({ icon: "info", titleText: title, text });
+  return showNotification("info", title, text);
 }
 
 interface ConfirmOptions {

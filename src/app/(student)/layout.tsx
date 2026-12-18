@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import SessionNavbar from "@/components/auth/SessionNavbar";
 import Footer from "@/components/layout/Footer";
+import NotificationBell from "@/components/notifications/NotificationBell";
 import Sidebar from "@/components/student/Sidebar";
 
 /** Protege todas las rutas del grupo (student): sin sesión → /login */
@@ -47,6 +48,7 @@ export default function StudentLayout({ children }: { children: React.ReactNode 
                     <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">★ Premium</span>
                   )}
                 </div>
+                <NotificationBell key={user.id} userId={user.id} />
               </header>
 
               <main className="space-y-6 p-4 md:p-8">{children}</main>

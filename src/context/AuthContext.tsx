@@ -12,6 +12,7 @@ import {
 import { useRouter } from "next/navigation";
 import type { AuthSession, User } from "@/types";
 import { showInfo } from "@/lib/alerts";
+import { setNotificationHistoryUser } from "@/lib/notificationHistory";
 import { authService } from "@/services/auth/authService";
 import { chatHistory } from "@/services/chat/chatHistory";
 import { AUTH_MOCK } from "@/config/api";
@@ -47,6 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   const setSession = useCallback((s: AuthSession) => {
+    setNotificationHistoryUser(s.user.id);
     setSessionState(s);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
   }, []);
@@ -68,6 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     void Promise.resolve().then(() => {
       const stored = readSession();
+      setNotificationHistoryUser(stored?.user.id ?? null);
       if (stored) setSessionState(stored);
       else localStorage.removeItem(STORAGE_KEY);
       setIsLoading(false);
@@ -82,6 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.removeItem(STORAGE_KEY);
     chatHistory.clear();
     void showInfo("Cerraste sesión correctamente.");
+    setNotificationHistoryUser(null);
     router.replace("/login");
   }, [session, router]);
 
